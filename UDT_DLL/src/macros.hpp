@@ -78,10 +78,10 @@ Qualifier macros
 // Debug break.
 #if defined(UDT_MSVC) && !defined(UDT_ICC)
 #	pragma intrinsic(__debugbreak)
-#	define UDT_HAS_DEBUG_BREAK
-#	define UDT_DEBUG_BREAK __debugbreak
+#	define UDT_HAS_DEBUG_BREAK 1
+#	define UDT_DEBUG_BREAK() __debugbreak()
 #else // @TODO: "int 3" as inline assembler for other x86 compilers.
-#	define UDT_DEBUG_BREAK
+#	define UDT_DEBUG_BREAK()
 #endif
 
 // Debugging on?

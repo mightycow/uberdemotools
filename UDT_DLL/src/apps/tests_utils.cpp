@@ -131,6 +131,7 @@ const char* RunAndCaptureOutput(const char* exeName, const char* argsFormat, ...
 	sprintf(cmd, "./%s %s", exeName, args);
 #endif
 
+	printf("> %s\n", cmd);
 	FILE* const pipe = udt_popen(cmd, "r");
 	if(pipe == NULL)
 	{

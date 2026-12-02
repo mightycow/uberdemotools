@@ -3,7 +3,9 @@
 #include "file_system.hpp"
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdarg.h>
 #include <exception>
+#include <stdexcept>
 #if defined(UDT_WINDOWS)
 #include <Windows.h>
 #endif
@@ -60,6 +62,27 @@ static int CompareTests(const void* aPtr, const void* bPtr)
 	const int n = strcmp(a->name, b->name);
 
 	return n;
+}
+
+struct UDTTestException : public std::runtime_error
+{
+	explicit UDTTestException(const char* errorMessage)
+		: std::runtime_error(errorMessage)
+	{
+	}
+};
+
+void ThrowException(const char* fmt, ...)
+{
+	static char buffer[4096];
+
+	va_list argList;
+	va_start(argList, fmt);
+	vsnprintf(buffer, sizeof(buffer) - 1, fmt, argList);
+	va_end(argList);
+	buffer[sizeof(buffer) - 1] = '\0';
+
+	throw UDTTestException(buffer);
 }
 
 #if defined(UDT_WINDOWS)
@@ -121,7 +144,11 @@ int main(int argc, char** argv)
 		{
 			passed = (*test.function)();
 		}
-		catch(std::exception& e)
+		catch(const UDTTestException& e)
+		{
+			printf("Test failed: %s\n", e.what());
+		}
+		catch(const std::exception& e)
 		{
 			printf("Test crashed: %s\n", e.what());
 		}
@@ -166,6 +193,10 @@ int main(int argc, char** argv)
 		try
 		{
 			passed = (*test.function)();
+		}
+		catch(const UDTTestException& e)
+		{
+			printf("%03d. Fail: %s\n", i + 1, e.what());
 		}
 		catch(std::exception& e)
 		{

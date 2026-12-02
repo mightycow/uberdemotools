@@ -520,7 +520,7 @@ void udtCapturesAnalyzer::ProcessSnapshotMessageCPMA(const udtSnapshotCallbackAr
 				{
 					capture.Flags |= (u32)udtParseDataCaptureMask::DemoTaker;
 				}
-				else if(playerIndex == ps->clientNum)
+				if(playerIndex == ps->clientNum)
 				{
 					capture.Flags |= (u32)udtParseDataCaptureMask::FirstPersonPlayer;
 				}
@@ -711,6 +711,7 @@ void udtCapturesAnalyzer::ProcessFlagStatusCommandQLorOSP(const udtCommandCallba
 
 void udtCapturesAnalyzer::ProcessPrintCommandQLorOSP(const udtCommandCallbackArg&, udtBaseParser& parser)
 {
+	// QL : "^1RED TEAM^3 CAPTURED the flag!^7 ((^3*^7_^3*^7)^7 fAiRy^3C^7aKe captured in 0:14.003)\n"
 	// QL : "^4BLUE TEAM^3 CAPTURED the flag!^7 (^4BREAK ^7whaz captured in 0:12.490)\n"
 	// OSP: "^xFF00FF^6Raistlin^2 captured the BLUE flag! (held for 0:42.70)\n"
 
@@ -741,6 +742,27 @@ void udtCapturesAnalyzer::ProcessPrintCommandQLorOSP(const udtCommandCallbackArg
 		return;
 	}
 
+	// there's an optional clan tag in another set of parenthesis followed by (optional?) "^7 "
+	bool clanNameRemoved = false;
+	if(qlMode && message.GetPtr()[leftParenIdx + 1] == '(')
+	{
+		u32 rightParenIdx = 0;
+		if(!udtString::FindFirstCharacterMatch(rightParenIdx, message, ')', leftParenIdx + 2))
+		{
+			return;
+		}
+
+		leftParenIdx = rightParenIdx;
+		const char* const s = message.GetPtr();
+		if(s[rightParenIdx + 1] == '^' &&
+			s[rightParenIdx + 2] == '7' &&
+			s[rightParenIdx + 3] == ' ')
+		{
+			leftParenIdx += 3;
+		}
+		clanNameRemoved = true;
+	}
+
 	u32 rightParenIdx = 0;
 	if(!udtString::FindFirstCharacterMatch(rightParenIdx, message, ')', leftParenIdx + 1))
 	{
@@ -769,7 +791,7 @@ void udtCapturesAnalyzer::ProcessPrintCommandQLorOSP(const udtCommandCallbackArg
 		}
 		playerName = udtString::NewSubstringClone(*_tempAllocator, message, 0, capturedTheIdx);
 	}
-	const udtString cleanPlayerName = udtString::NewCleanCloneFromRef(StringAllocator, parser._inProtocol, playerName);
+	udtString cleanPlayerName = udtString::NewCleanCloneFromRef(StringAllocator, parser._inProtocol, playerName);
 
 	const udtString parenText = capturedInFound ? capturedIn : heldFor;
 	const u32 durationIdx = parenTextIdx + parenText.GetLength() + 1;
@@ -803,8 +825,9 @@ void udtCapturesAnalyzer::ProcessPrintCommandQLorOSP(const udtCommandCallbackArg
 	}
 
 	s32 playerIndex = -1;
-	if(ExtractPlayerIndexFromCaptureMessageQLorOSP(playerIndex, playerName, parser._inProtocol))
+	if(ExtractPlayerIndexFromCaptureMessageQLorOSP(playerIndex, playerName, clanNameRemoved))
 	{
+		cleanPlayerName = udtString::NewCleanCloneFromRef(StringAllocator, parser._inProtocol, _playerNames[playerIndex]);
 		flags |= (u32)udtParseDataCaptureMask::PlayerIndexValid;
 	}
 
@@ -844,13 +867,13 @@ void udtCapturesAnalyzer::ProcessPrintCommandQLorOSP(const udtCommandCallbackArg
 	Captures.Add(capture);
 }
 
-bool udtCapturesAnalyzer::ExtractPlayerIndexFromCaptureMessageQLorOSP(s32& playerIndex, const udtString& playerName, udtProtocol::Id protocol)
+bool udtCapturesAnalyzer::ExtractPlayerIndexFromCaptureMessageQLorOSP(s32& playerIndex, const udtString& playerName, bool clanNameRemoved)
 {
 	// dm_73: sprintf(name, "%s %s", cn, n) OR sprintf(name, "%s^7 %s", cn, n)
 	// dm_90: sprintf(name, "%s %s", cn, n) OR sprintf(name, "%s^7 %s", cn, n)
 	// dm_91: sprintf(name, "%s", n)
 
-	if(!AreAllProtocolFlagsSet(protocol, udtProtocolFlagsEx::QL_ClanName))
+	if(clanNameRemoved)
 	{
 		for(s32 i = 0; i < 64; ++i)
 		{

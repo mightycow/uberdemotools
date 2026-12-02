@@ -4,6 +4,8 @@ ADD: Grenade and Panzerfaust support for the mid-air pattern
 ADD: UDT_cutter: support for these patterns: multi-frag rails, flick rails, mid-airs, frag sequences, flag captures
 ADD: udtParseArg now contains a protocol callback allowing API users to determine the protocol based on the file path
 ADD: UDT_json now allows for a global protocol version override with the -p option
+ADD: UDT_captures: can now specify the input as file path, not just a directory path
+ADD: UDT_captures: can pass the -c option to write the JSON output to the terminal
 REM: Dropped 32-bit support
 CHG: UDT_cutter: reworked help and options parsing
 CHG: The JSON exporter will not lower-case the first letter of a key when the first two are uppercase
@@ -18,6 +20,9 @@ FIX: Gamestate analyzer: Quake Live clan name extraction logic was always active
 FIX: Gamestate analyzer: corrupted gamestates are rejected
 FIX: Mid-air analyzer: Quake Live entity gravity always evaluated to 800
 FIX: Captures analyzer: QL/OSP captures never had the FirstPersonPlayer/DemoTaker flags set
+FIX: Captures analyzer: QL captures were not found when the player had a clan name
+FIX: Captures analyzer: QL captures would sometimes include the clan name in the clean player name
+FIX: Captures analyzer: CPMA captures would never set the FirstPersonPlayer flag when the DemoTaker flag was set
 FIX: Demo cutting will now ignore minqlxtended' early snapshots before the time rewind
 FIX: UDT_cutter: progress was stuck at 0% in Cut by Time mode
 FIX: UDT_captures: nothing was ever found for QL/OSP demos because the DemoTaker flag was never set

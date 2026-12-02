@@ -94,3 +94,4 @@ void MakeDirectoryEmpty(const char* dirPath);
 const char* RunAndCaptureOutput(const char* exeName, const char* argsFormat, ...);
 bool AreFilesEqual(const char* filePathA, const char* filePathB);
 bool AreDirectoriesEqual(const char* dirPathA, const char* dirPathB);
+void ThrowException(const char* fmt, ...);

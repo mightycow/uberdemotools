@@ -40,7 +40,7 @@ private:
 
 	void ProcessGamestateMessageClearStates(const udtGamestateCallbackArg& arg, udtBaseParser& parser);
 
-	bool ExtractPlayerIndexFromCaptureMessageQLorOSP(s32& playerIndex, const udtString& playerName, udtProtocol::Id protocol);
+	bool ExtractPlayerIndexFromCaptureMessageQLorOSP(s32& playerIndex, const udtString& playerName, bool clanNameRemoved);
 
 	void ProcessPlayerConfigStringQLorOSP(const char* configString, udtBaseParser& parser, s32 playerIndex);
 	void ProcessFlagStatusCommandQLorOSP(const udtCommandCallbackArg& arg, udtBaseParser& parser);

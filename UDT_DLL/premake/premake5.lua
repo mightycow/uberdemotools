@@ -216,7 +216,10 @@ local function ApplyProjectSettings(optionsSet)
 
 	filter "system:windows"
 		defines { "WIN32" }
-		links { "Winmm" }
+		links { "Winmm", "Shlwapi" }
+
+	filter "action:vs*"
+		linkoptions { "/ignore:4006" } -- Winmm + Shlwapi = warning 4006 guaranteed
 		
 	filter "system:not windows"
 		links { "pthread", "rt" }
@@ -466,8 +469,6 @@ workspace "UDT"
 		files { path_src_apps.."/tests*" }
 		files { path_src_apps.."/json.h" }
 		ApplyProjectSettings( { exceptions=true, executable=true } )
-		filter "system:windows"
-			links { "Shlwapi" }
 
 local function GMakeOverride(base, prj, cfg)
 	-- run original generator

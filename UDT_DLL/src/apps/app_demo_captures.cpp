@@ -50,29 +50,39 @@ static int GenericStableCaptureSort(const void* aPtr, const void* bPtr)
 	return (int)(a.SortIndex - b.SortIndex);
 }
 
-s32 SortByDurationAscending(const CaptureInfo& a, const CaptureInfo& b)
+static s32 SortByDurationAscending(const CaptureInfo& a, const CaptureInfo& b)
 {
 	return a.DurationMs - b.DurationMs;
 }
 
-s32 SortByMapNameAscending(const CaptureInfo& a, const CaptureInfo& b)
+static s32 SortByMapNameAscending(const CaptureInfo& a, const CaptureInfo& b)
 {
 	return (s32)strcmp(a.MapName.GetPtr(), b.MapName.GetPtr());
 }
 
-s32 SortByBaseToBaseTrueToFalse(const CaptureInfo& a, const CaptureInfo& b)
+static s32 SortByBaseToBaseTrueToFalse(const CaptureInfo& a, const CaptureInfo& b)
 {
 	return (s32)(!!b.BaseToBase - !!a.BaseToBase);
 }
 
-s32 SortBySpeedDescending(const CaptureInfo& a, const CaptureInfo& b)
+static s32 SortBySpeedDescending(const CaptureInfo& a, const CaptureInfo& b)
 {
 	return (s32)(b.Speed - a.Speed);
 }
 
-s32 SortByDemoIndexAscending(const CaptureInfo& a, const CaptureInfo& b)
+static s32 SortByDemoIndexAscending(const CaptureInfo& a, const CaptureInfo& b)
 {
 	return (s32)(a.DemoIndex - b.DemoIndex);
+}
+
+static void CallbackConsoleMessageNoStdOut(s32 logLevel, const char* message)
+{
+	if(logLevel != 2 && logLevel != 3)
+	{
+		return;
+	}
+
+	fprintf(stderr, "%s%s\n", logLevel == 2 ? "Error: " : "Fatal: ", message);
 }
 
 
@@ -87,13 +97,18 @@ public:
 		_parseArg.SetSinglePlugIn(udtParserPlugIn::Captures);
 	}
 
-	bool ProcessDemos(const udtFileInfo* files, u32 fileCount, const char* outputFilePath, u32 maxThreadCount, u32 topBaseToBaseTimeCount)
+	bool ProcessDemos(const udtFileInfo* files, u32 fileCount, const char* outputFilePath, u32 maxThreadCount, u32 topBaseToBaseTimeCount, bool consoleOutput)
 	{
 		_maxThreadCount = maxThreadCount;
 		_topBaseToBaseTimeCount = topBaseToBaseTimeCount;
 
+		if(consoleOutput)
+		{
+			_parseArg.ParseArg.MessageCb = &CallbackConsoleMessageNoStdOut;
+		}
+
 		udtFileStream jsonFile;
-		if(!jsonFile.Open(outputFilePath, udtFileOpenMode::Write))
+		if(!consoleOutput && !jsonFile.Open(outputFilePath, udtFileOpenMode::Write))
 		{
 			fprintf(stderr, "Failed to open output file path for writing.\n");
 			return false;
@@ -103,7 +118,10 @@ public:
 		if(context == NULL)
 		{
 			fprintf(stderr, "Failed to create a parser context.\n");
-			jsonFile.Write("{}", 2, 1);
+			if(!consoleOutput)
+			{
+				jsonFile.Write("{}", 2, 1);
+			}
 			return false;
 		}
 		context->Context.SetCallbacks(_parseArg.ParseArg.MessageCb, NULL, NULL, NULL);
@@ -121,7 +139,10 @@ public:
 		if(_captures.IsEmpty())
 		{
 			fprintf(stderr, "Not a single capture was found.\n");
-			jsonFile.Write("{}", 2, 1);
+			if(!consoleOutput)
+			{
+				jsonFile.Write("{}", 2, 1);
+			}
 			return false;
 		}
 
@@ -139,14 +160,21 @@ public:
 		writer.EndFile();
 
 		udtVMMemoryStream& memoryStream = context->JSONWriterContext.MemoryStream;
-		if(jsonFile.Write(memoryStream.GetBuffer(), (u32)memoryStream.Length(), 1) != 1)
+		if(consoleOutput)
 		{
-			fprintf(stderr, "Failed to write to the output file.\n");
-			udtDestroyContext(context);
-			return false;
+			fwrite(memoryStream.GetBuffer(), (size_t)memoryStream.Length(), 1, stdout);
+		}
+		else
+		{
+			if(jsonFile.Write(memoryStream.GetBuffer(), (u32)memoryStream.Length(), 1) != 1)
+			{
+				fprintf(stderr, "Failed to write to the output file.\n");
+				udtDestroyContext(context);
+				return false;
+			}
+			context->Context.LogInfo("Successfully wrote to file '%s'.", outputFilePath);
 		}
 
-		context->Context.LogInfo("Successfully wrote to file '%s'.", outputFilePath);
 		udtDestroyContext(context);
 
 		return true;
@@ -408,16 +436,19 @@ private:
 
 void PrintHelp()
 {
-	printf("For a collection of demo files, extract and sort all the flag captures from\n");
-	printf("the demo taker and store the data to a single JSON output file.\n");
+	printf("For a demo file or demo folder, extract and sort all the flag captures from\n");
+	printf("the demo taker and write the data to a single JSON output file or the terminal.\n");
 	printf("\n");
-	printf("UDT_captures [-r] [-q] [-t=maxthreads] [-b=maxb2bcaps] -o=outputfile inputfolder\n");
+	printf("UDT_captures [-r] [-c] [-q] [-t=maxthreads] [-b=maxb2bcaps] [-o=outputfile] inputpath\n");
 	printf("\n");
 	printf("-q    quiet mode: no logging to stdout        (default: off)\n");
 	printf("-r    enable recursive demo file search       (default: off)\n");
+	printf("-c    output JSON to the console/terminal     (default: off)\n");
 	printf("-t=N  set the maximum number of threads to N  (default: 1)\n");
 	printf("-b=N  top N base2base capture times per map   (default: 3)\n");
 	printf("-o=p  output path p of the JSON file with the sorted results\n");
+	printf("\n");
+	printf("-c and -o are mutually exclusive.\n");
 	printf("\n");
 	printf("The top base2base capture times are a subset of the entire captures collection\n");
 	printf("that are stored in the separate JSON array 'fastestBaseToBaseCaptures'.\n");
@@ -437,10 +468,19 @@ int udt_main(int argc, char** argv)
 		return 1;
 	}
 
-	const char* const directoryPath = argv[argc - 1];
-	if(!IsValidDirectory(directoryPath))
+	bool singleFileMode = false;
+	const char* const inputPath = argv[argc - 1];
+	if(IsValidFile(inputPath))
 	{
-		fprintf(stderr, "Invalid directory path.\n");
+		singleFileMode = true;
+	}
+	else if(IsValidDirectory(inputPath))
+	{
+		singleFileMode = false;
+	}
+	else
+	{
+		fprintf(stderr, "Invalid file/directory path.\n");
 		PrintHelp();
 		return 1;
 	}
@@ -449,6 +489,7 @@ int udt_main(int argc, char** argv)
 	u32 maxThreadCount = 1;
 	u32 topBaseToBaseTimeCount = 3;
 	bool recursive = false;
+	bool consoleOutput = false;
 	for(int i = 1; i < argc - 1; ++i)
 	{
 		s32 localMaxThreads = 1;
@@ -458,6 +499,10 @@ int udt_main(int argc, char** argv)
 		if(udtString::Equals(arg, "-r"))
 		{
 			recursive = true;
+		}
+		else if(udtString::Equals(arg, "-c"))
+		{
+			consoleOutput = true;
 		}
 		else if(udtString::StartsWith(arg, "-o=") &&
 				arg.GetLength() >= 4)
@@ -480,18 +525,32 @@ int udt_main(int argc, char** argv)
 		}
 	}
 
-	if(outputFilePath == NULL)
+	if(!consoleOutput && outputFilePath == NULL)
 	{
 		fprintf(stderr, "Output file path not specified or invalid.\n");
 		PrintHelp();
 		return 1;
 	}
 
+	if(consoleOutput && outputFilePath != NULL)
+	{
+		fprintf(stderr, "Output file path and terminal output both specified.\n");
+		PrintHelp();
+		return 1;
+	}
+
 	udtFileListQuery query;
-	query.FileFilter = &KeepOnlyDemoFiles;
-	query.FolderPath = udtString::NewConstRef(directoryPath);
-	query.Recursive = recursive;
-	GetDirectoryFileList(query);
+	if(singleFileMode)
+	{
+		AddSingleFile(query, inputPath);
+	}
+	else
+	{
+		query.FileFilter = &KeepOnlyDemoFiles;
+		query.FolderPath = udtString::NewConstRef(inputPath);
+		query.Recursive = recursive;
+		GetDirectoryFileList(query);
+	}
 
 	if(query.Files.GetSize() == 0)
 	{
@@ -501,7 +560,7 @@ int udt_main(int argc, char** argv)
 	}
 
 	Worker worker;
-	if(!worker.ProcessDemos(query.Files.GetStartAddress(), query.Files.GetSize(), outputFilePath, maxThreadCount, topBaseToBaseTimeCount))
+	if(!worker.ProcessDemos(query.Files.GetStartAddress(), query.Files.GetSize(), outputFilePath, maxThreadCount, topBaseToBaseTimeCount, consoleOutput))
 	{
 		return 2;
 	}

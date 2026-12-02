@@ -9,6 +9,7 @@
 
 
 #include <Windows.h>
+#include <Shlwapi.h>
 
 
 bool IsValidDirectory(const char* folderPath)
@@ -20,6 +21,17 @@ bool IsValidDirectory(const char* folderPath)
 	const DWORD attribs = GetFileAttributesW(wideFolderPath);
 
 	return attribs != INVALID_FILE_ATTRIBUTES && (attribs & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
+
+bool IsValidFile(const char* filePath)
+{
+	udtVMLinearAllocator& allocator = udtThreadLocalAllocators::GetTempAllocator();
+	udtVMScopedStackAllocator allocatorScope(allocator);
+
+	wchar_t* const wideFilePath = udtString::ConvertToUTF16(allocator, udtString::NewConstRef(filePath));
+	const DWORD attribs = GetFileAttributesW(wideFilePath);
+
+	return attribs != INVALID_FILE_ATTRIBUTES && (attribs & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
 
 bool GetDirectoryFileList(udtFileListQuery& query)
@@ -99,6 +111,42 @@ bool GetDirectoryFileList(udtFileListQuery& query)
 	return errorCount == 0;
 }
 
+static u64 GetFileSize(udtVMLinearAllocator& allocator, const char* filePath)
+{
+	wchar_t* const widePath = udtString::ConvertToUTF16(allocator, udtString::NewConstRef(filePath));
+	const HANDLE file = CreateFileW(widePath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if(file == INVALID_HANDLE_VALUE)
+	{
+		return 0;
+	}
+
+	LARGE_INTEGER fileSize;
+	if(GetFileSizeEx(file, &fileSize) == 0)
+	{
+		return 0;
+	}
+
+	return (u64)fileSize.QuadPart;
+}
+
+static udtString GetFileName(udtVMLinearAllocator& alloc, udtVMLinearAllocator& tempAlloc, const char* filePath)
+{
+	wchar_t* const widePath = udtString::ConvertToUTF16(tempAlloc, udtString::NewConstRef(filePath));
+	wchar_t* const wideName = PathFindFileNameW(widePath);
+	const udtString name = udtString::NewFromUTF16(alloc, wideName);
+
+	return name;
+}
+
+void AddSingleFile(udtFileListQuery& query, const char* filePath)
+{
+	udtFileInfo file;
+	file.Name = GetFileName(query.PersistAllocator, query.TempAllocator, filePath);
+	file.Path = udtString::NewClone(query.PersistAllocator, filePath);
+	file.Size = GetFileSize(query.TempAllocator, filePath);
+	query.Files.Add(file);
+}
+
 
 #else
 
@@ -111,15 +159,34 @@ bool GetDirectoryFileList(udtFileListQuery& query)
 
 bool IsValidDirectory(const char* folderPath)
 {
-	if(access(folderPath, 0) != 0)
+	if(folderPath == NULL)
 	{
 		return false;
 	}
 
-	struct stat status;
-	stat(folderPath, &status);
+	struct stat status = {};
+	if(stat(folderPath, &status) != 0)
+	{
+		return false;
+	}
 
-	return (status.st_mode & S_IFDIR) != 0;
+	return (bool)S_ISDIR(status.st_mode);
+}
+
+bool IsValidFile(const char* filePath)
+{
+	if(filePath == NULL)
+	{
+		return false;
+	}
+
+	struct stat status = {};
+	if(stat(filePath, &status) != 0)
+	{
+		return false;
+	}
+
+	return (bool)S_ISREG(status.st_mode);
 }
 
 bool GetDirectoryFileList(udtFileListQuery& query)
@@ -193,6 +260,40 @@ bool GetDirectoryFileList(udtFileListQuery& query)
 	}
 
 	return errorCount == 0;
+}
+
+static u64 GetFileSize(const char* filePath)
+{
+	struct stat st = {};
+	if(stat(filePath, &st) != 0 ||
+		st.st_size <= 0)
+	{
+		return 0;
+	}
+
+	return (u64)st.st_size;
+}
+
+static udtString GetFileName(udtVMLinearAllocator& allocator, const char* filePath)
+{
+	const udtString path = udtString::NewConstRef(filePath);
+	u32 index = 0;
+	if(udtString::FindLastCharacterMatch(index, path, '/') &&
+		index + 1 < path.GetLength())
+	{
+		return udtString::NewClone(allocator, filePath + index);
+	}
+
+	return udtString::NewClone(allocator, filePath);
+}
+
+void AddSingleFile(udtFileListQuery& query, const char* filePath)
+{
+	udtFileInfo file;
+	file.Name = GetFileName(query.PersistAllocator, filePath);
+	file.Path = udtString::NewClone(query.PersistAllocator, filePath);
+	file.Size = GetFileSize(filePath);
+	query.Files.Add(file);
 }
 
 

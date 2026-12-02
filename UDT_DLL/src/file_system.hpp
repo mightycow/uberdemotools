@@ -42,4 +42,6 @@ struct udtFileListQuery
 };
 
 extern bool IsValidDirectory(const char* folderPath);
+extern bool IsValidFile(const char* filePath);
 extern bool GetDirectoryFileList(udtFileListQuery& query);
+extern void AddSingleFile(udtFileListQuery& query, const char* filePath);
