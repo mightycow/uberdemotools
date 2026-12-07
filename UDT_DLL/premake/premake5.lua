@@ -462,6 +462,16 @@ workspace "UDT"
 		includedirs { path_src_core.."/viewer" }
 		ApplyProjectSettings( { executable=true } )
 
+	project "viewer_map_gen"
+
+		kind "ConsoleApp"
+		defines { "UDT_CREATE_DLL", "UDT_DONT_RESET_CD" }
+		files { path_src_core.."/viewer_map_gen/*.cpp" }
+		files { path_src_core.."/viewer_data_gen/stb.cpp" }
+		files { path_src_apps.."/shared.cpp" }
+		includedirs { path_src_core.."/viewer_data_gen" }
+		ApplyProjectSettings( { executable=true } )
+
 	project "tests"
 
 		kind "ConsoleApp"
