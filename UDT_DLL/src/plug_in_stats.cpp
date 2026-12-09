@@ -2998,8 +2998,20 @@ void udtParserPlugInStats::AddCurrentStats()
 	_stats.DefenderNameLength = 0;
 
 	const bool forfeited = _cpma150ValidDuelEndScores ? _cpma150Forfeit : _analyzer.Forfeited();
+	const s32 startTime = _analyzer.MatchStartTime();
+	const s32 endTime = _analyzer.MatchEndTime();
 
-	_stats.MatchDurationMs = (u32)(_analyzer.MatchEndTime() - _analyzer.MatchStartTime() - _analyzer.TotalTimeOutDuration());
+	if(endTime == UDT_S32_MIN ||
+		endTime == UDT_S32_MAX ||
+		startTime == UDT_S32_MIN ||
+		startTime == UDT_S32_MAX)
+	{
+		_stats.MatchDurationMs = 0;
+	}
+	else
+	{
+		_stats.MatchDurationMs = (u32)(_analyzer.MatchEndTime() - _analyzer.MatchStartTime() - _analyzer.TotalTimeOutDuration());
+	}
 
 	if(_stats.GameType == udtGameType::Invalid &&
 	   _analyzer.GameType() != udtGameType::Invalid)

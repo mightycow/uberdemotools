@@ -73,7 +73,7 @@ void udtGeneralAnalyzer::ResetForNextDemo()
 	_modVersion = udtString::NewNull();
 	_mapName = udtString::NewNull();
 	_gameStateIndex = -1;
-	_matchStartTime = UDT_S32_MIN;
+	_matchStartTime = UDT_S32_MAX;
 	_matchEndTime = UDT_S32_MIN;
 	_prevMatchStartTime = UDT_S32_MIN;
 	_warmUpEndTime = UDT_S32_MIN;
@@ -124,6 +124,7 @@ void udtGeneralAnalyzer::ProcessSnapshotMessage(const udtSnapshotCallbackArg& ar
 
 	if(_gameState == udtGameState::InProgress)
 	{
+		_matchStartTime = udt_min(_matchStartTime, arg.Snapshot->serverTime);
 		_matchEndTime = arg.Snapshot->serverTime;
 	}
 	if((_game == udtGame::Q3 || _game == udtGame::OSP || _game == udtGame::CPMA) &&
@@ -1385,7 +1386,7 @@ void udtGeneralAnalyzer::UpdateMatchStartTime()
 void udtGeneralAnalyzer::ResetForNextGameState()
 {
 	ResetForNextMatch();
-	_matchStartTime = UDT_S32_MIN;
+	_matchStartTime = UDT_S32_MAX;
 	_matchEndTime = UDT_S32_MIN;
 	_prevMatchStartTime = UDT_S32_MIN;
 	_warmUpEndTime = UDT_S32_MIN;
