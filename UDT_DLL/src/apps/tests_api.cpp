@@ -260,12 +260,12 @@ static bool TestCorruptDemos(u32 maxThreadCount)
 
 UDT_TEST("udtParseDemoFiles/Corrupt/1T")
 {
-	return TestCorruptDemos(1);
+	TestCorruptDemos(1);
 }
 
 UDT_TEST("udtParseDemoFiles/Corrupt/4T")
 {
-	return TestCorruptDemos(4);
+	TestCorruptDemos(4);
 }
 
 UDT_TEST("udtCutDemoFilesByPattern/OverlappingCuts/minqlx")
@@ -325,8 +325,6 @@ UDT_TEST("udtCutDemoFilesByPattern/OverlappingCuts/minqlx")
 	const auto& newFiles = ctx.OutTempDir.GetNewFiles();
 	UDT_ENSURE(newFiles.GetSize() == 6);
 	UDT_ENSURE(ValidateDemoCutRanges(newFiles, cuts, UDT_COUNT_OF(cuts)));
-
-	return true;
 }
 
 UDT_TEST("udtCutDemoFilesByPattern/OverlappingCuts/CPMA")
@@ -393,8 +391,6 @@ UDT_TEST("udtCutDemoFilesByPattern/OverlappingCuts/CPMA")
 	const auto& newFiles = ctx.OutTempDir.GetNewFiles();
 	UDT_ENSURE(newFiles.GetSize() == UDT_COUNT_OF(cuts));
 	UDT_ENSURE(ValidateDemoCutRanges(newFiles, cuts, UDT_COUNT_OF(cuts)));
-
-	return true;
 }
 
 UDT_TEST("udtCutDemoFileByTime/OverlappingCuts")
@@ -464,12 +460,10 @@ UDT_TEST("udtCutDemoFileByTime/OverlappingCuts")
 	const auto& newFiles = ctx.OutTempDir.GetNewFiles();
 	UDT_ENSURE(newFiles.GetSize() == UDT_COUNT_OF(expectedCuts));
 	UDT_ENSURE(ValidateDemoCutRanges(newFiles, expectedCuts, UDT_COUNT_OF(expectedCuts)));
-
-	return true;
 }
 
 // this doesn't validate a specific thing other than we don't crash, trip up sanitizers, ...
-static bool ParseAllDemos(u32 maxThreadCount)
+static void ParseAllDemos(u32 maxThreadCount)
 {
 	udtFileListQuery query;
 	query.FileFilter = &KeepOnlyDemoFiles;
@@ -564,18 +558,16 @@ static bool ParseAllDemos(u32 maxThreadCount)
 
 	UDT_ENSURE(udtDestroyContextGroup(contextGroup) == (s32)udtErrorCode::None);
 	UDT_ENSURE(udtShutDownLibrary() == (s32)udtErrorCode::None);
-
-	return true;
 }
 
 UDT_TEST("udtParseDemoFiles/All/1T")
 {
-	return ParseAllDemos(1);
+	ParseAllDemos(1);
 }
 
 UDT_TEST("udtParseDemoFiles/All/4T")
 {
-	return ParseAllDemos(4);
+	ParseAllDemos(4);
 }
 
 #endif

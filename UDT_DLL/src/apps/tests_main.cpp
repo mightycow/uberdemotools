@@ -129,58 +129,25 @@ int main(int argc, char** argv)
 	}
 	udtShutDownLibrary();
 
-	if(s_soloIndex >= 0)
+	const bool soloMode = s_soloIndex >= 0;
+	if(soloMode)
 	{
-		MakeDirectoryEmpty(ctx.OutTempDir.Path);
-		MakeDirectoryEmpty(ctx.InTempDir.Path);
-		ctx.OutTempDir.ListFiles();
-		ctx.InTempDir.ListFiles();
-		ctx.TempAllocator.Clear();
-
-		Test& test = s_tests.tests[s_soloIndex];
+		const Test& test = s_tests.tests[s_soloIndex];
 		printf("SOLO TEST: %s/%s\n\n", test.section, test.name);
-		bool passed = false;
-		try
-		{
-			passed = (*test.function)();
-		}
-		catch(const UDTTestException& e)
-		{
-			printf("Test failed: %s\n", e.what());
-		}
-		catch(const std::exception& e)
-		{
-			printf("Test crashed: %s\n", e.what());
-		}
-		catch(...)
-		{
-			printf("Test crashed: unknown\n");
-		}
-		if(passed)
-		{
-			printf("Test OK\n");
-			s_tests.passCount++;
-		}
-		else
-		{
-			printf("Test failed\n");
-		}
-
-		MakeDirectoryEmpty(ctx.OutTempDir.Path);
-		MakeDirectoryEmpty(ctx.InTempDir.Path);
-
-		printf("\n");
-		Pause();
-
-		return 0;
 	}
-
-	printf("%d test%s total\n", s_tests.testCount, s_tests.testCount > 1 ? "s" : "");
-
-	qsort(&s_tests.tests[0], (size_t)s_tests.testCount, sizeof(s_tests.tests[0]), &CompareTests);
+	else
+	{
+		qsort(&s_tests.tests[0], (size_t)s_tests.testCount, sizeof(s_tests.tests[0]), &CompareTests);
+		printf("%d test%s total\n", s_tests.testCount, s_tests.testCount > 1 ? "s" : "");
+	}
 
 	for(int i = 0; i < s_tests.testCount; i++)
 	{
+		if(soloMode && s_soloIndex != i)
+		{
+			continue;
+		}
+
 		MakeDirectoryEmpty(ctx.OutTempDir.Path);
 		MakeDirectoryEmpty(ctx.InTempDir.Path);
 		ctx.OutTempDir.ListFiles();
@@ -188,51 +155,93 @@ int main(int argc, char** argv)
 		ctx.TempAllocator.Clear();
 
 		Test& test = s_tests.tests[i];
-		printf("%03d. %s/%s\n", i + 1, test.section, test.name);
+		if(!soloMode)
+		{
+			printf("%03d. %s/%s\n", i + 1, test.section, test.name);
+		}
 		bool passed = false;
 		try
 		{
-			passed = (*test.function)();
+			(*test.function)();
+			passed = true;
 		}
 		catch(const UDTTestException& e)
 		{
-			printf("%03d. Fail: %s\n", i + 1, e.what());
+			if(soloMode)
+			{
+				printf("Test failed: %s\n", e.what());
+			}
+			else
+			{
+				printf("%03d. Fail: %s\n", i + 1, e.what());
+			}
 		}
 		catch(std::exception& e)
 		{
-			printf("%03d. Crash: %s\n", i + 1, e.what());
+			if(soloMode)
+			{
+				printf("Test crashed: %s\n", e.what());
+			}
+			else
+			{
+				printf("%03d. Crash: %s\n", i + 1, e.what());
+			}
 		}
 		catch(...)
 		{
-			printf("%03d. Crash: unknown\n", i + 1);
+			if(soloMode)
+			{
+				printf("Test crashed: unknown\n");
+			}
+			else
+			{
+				printf("%03d. Crash: unknown\n", i + 1);
+			}
 		}
 		if(passed)
 		{
-			printf("%03d. OK\n", i + 1);
+			if(soloMode)
+			{
+				printf("Test OK\n");
+			}
+			else
+			{
+				printf("%03d. OK\n", i + 1);
+			}
 			s_tests.passCount++;
 		}
 		else
 		{
-			printf("%03d. failed\n", i + 1);
+			if(soloMode)
+			{
+				printf("Test failed\n");
+			}
+			else
+			{
+				printf("%03d. failed\n", i + 1);
+			}
 		}
 		test.passed = passed;
 	}
 
-	printf("\n");
-	if(s_tests.passCount == s_tests.testCount)
+	if(!soloMode)
 	{
-		printf("Flawless victory!\n");
-	}
-	else
-	{
-		const int failCount = s_tests.testCount - s_tests.passCount;
-		printf("%d test%s failed:\n", failCount, failCount > 1 ? "s" : "");
-		for(int i = 0; i < s_tests.testCount; i++)
+		printf("\n");
+		if(s_tests.passCount == s_tests.testCount)
 		{
-			const Test& test = s_tests.tests[i];
-			if(!test.passed)
+			printf("Flawless victory!\n");
+		}
+		else
+		{
+			const int failCount = s_tests.testCount - s_tests.passCount;
+			printf("%d test%s failed:\n", failCount, failCount > 1 ? "s" : "");
+			for(int i = 0; i < s_tests.testCount; i++)
 			{
-				printf("%03d. %s/%s\n", i + 1, test.section, test.name);
+				const Test& test = s_tests.tests[i];
+				if(!test.passed)
+				{
+					printf("%03d. %s/%s\n", i + 1, test.section, test.name);
+				}
 			}
 		}
 	}

@@ -456,8 +456,6 @@ UDT_TEST("cut/chat/demo_pack_1/1T")
 	const auto& newFiles = ctx.OutTempDir.GetNewFiles();
 	UDT_ENSURE(newFiles.GetSize() == 6);
 	UDT_ENSURE(AreDirectoriesEqual(ctx.OutTempDir.Path, fmt("%s/demo_pack_1_cut_by_waxed_output", ctx.DemoDir)));
-
-	return true;
 }
 
 UDT_TEST("cut/chat/demo_pack_1/16T")
@@ -468,8 +466,6 @@ UDT_TEST("cut/chat/demo_pack_1/16T")
 	const auto& newFiles = ctx.OutTempDir.GetNewFiles();
 	UDT_ENSURE(newFiles.GetSize() == 6);
 	UDT_ENSURE(AreDirectoriesEqual(ctx.OutTempDir.Path, fmt("%s/demo_pack_1_cut_by_waxed_output", ctx.DemoDir)));
-
-	return true;
 }
 
 UDT_TEST("cut/time/minqlx_wrong_cut_time_42_653.dm_91")
@@ -483,8 +479,6 @@ UDT_TEST("cut/time/minqlx_wrong_cut_time_42_653.dm_91")
 	UDT_ENSURE(json_valid(jsonString));
 	json_parse(jsonString);
 	UDT_ENSURE(ValidateCutGameStateRange(jsonString, 42, 653));
-
-	return true;
 }
 
 UDT_TEST("cut/time/cuts_entire_demo_2526_2536.dm_68")
@@ -502,8 +496,6 @@ UDT_TEST("cut/time/cuts_entire_demo_2526_2536.dm_68")
 	UDT_ENSURE(json_valid(jsonString));
 	json_parse(jsonString);
 	UDT_ENSURE(ValidateCutGameStateRange(jsonString, startSec, realEndSec));
-
-	return true;
 }
 
 UDT_TEST("cut/time/enemy_has_no_name_512_537.dm_68")
@@ -532,8 +524,6 @@ UDT_TEST("cut/time/enemy_has_no_name_512_537.dm_68")
 		"ofnlut_"
 	};
 	UDT_ENSURE(ValidatePlayerNames(jsonString, playerNames));
-
-	return true;
 }
 
 UDT_TEST("captures/ctf_with_overtime.dm_91")
@@ -544,7 +534,7 @@ UDT_TEST("captures/ctf_with_overtime.dm_91")
 		{ 0,  94778 / 1000, 30722 }
 	};
 
-	return TestDemoTakerCaptures("dm_91/ctf_with_overtime.dm_91", captures, (u32)UDT_COUNT_OF(captures));
+	TestDemoTakerCaptures("dm_91/ctf_with_overtime.dm_91", captures, (u32)UDT_COUNT_OF(captures));
 }
 
 UDT_TEST("json/captures/ctf.dm_90")
@@ -565,7 +555,7 @@ UDT_TEST("json/captures/ctf.dm_90")
 	};
 #undef TS
 
-	return TestCaptures("dm_90/ctf.dm_90", captures, (u32)UDT_COUNT_OF(captures));
+	TestCaptures("dm_90/ctf.dm_90", captures, (u32)UDT_COUNT_OF(captures));
 }
 
 UDT_TEST("json/captures/ctf_scores_ctf.dm_73")
@@ -580,7 +570,7 @@ UDT_TEST("json/captures/ctf_scores_ctf.dm_73")
 	};
 #undef TS
 
-	return TestCaptures("dm_73/ctf_scores_ctf.dm_73", captures, (u32)UDT_COUNT_OF(captures));
+	TestCaptures("dm_73/ctf_scores_ctf.dm_73", captures, (u32)UDT_COUNT_OF(captures));
 }
 
 UDT_TEST("json/captures/ctf_ctfscores.dm_73")
@@ -599,7 +589,7 @@ UDT_TEST("json/captures/ctf_ctfscores.dm_73")
 	};
 #undef TS
 
-	return TestCaptures("dm_73/ctf_ctfscores.dm_73", captures, (u32)UDT_COUNT_OF(captures));
+	TestCaptures("dm_73/ctf_ctfscores.dm_73", captures, (u32)UDT_COUNT_OF(captures));
 }
 
 UDT_TEST("json/captures/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68")
@@ -618,7 +608,7 @@ UDT_TEST("json/captures/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68")
 	};
 #undef TS
 
-	return TestCaptures("demo_pack_1/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68", captures, (u32)UDT_COUNT_OF(captures));
+	TestCaptures("demo_pack_1/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68", captures, (u32)UDT_COUNT_OF(captures));
 }
 
 
@@ -630,7 +620,7 @@ UDT_TEST("json/matches/CPMA/myT(POV)-vs-Sylver-akumacpm1a-2014_11_20-00_47_43.dm
 		{ 0, 128506, 728479 } // 10m
 	};
 
-	return TestMatchRanges(
+	TestMatchRanges(
 		"demo_pack_1/myT(POV)-vs-Sylver-akumacpm1a-2014_11_20-00_47_43.dm_68",
 		1, (u32)UDT_COUNT_OF(matches), matches);
 }
@@ -645,7 +635,7 @@ UDT_TEST("json/matches/CPMA/CTFS-ojfc-01-2014_11_21-23_55_38.dm_68")
 	};
 #undef TS
 
-	return TestMatchRanges(
+	TestMatchRanges(
 		"demo_pack_1/CTFS-ojfc-01-2014_11_21-23_55_38.dm_68",
 		1, (u32)UDT_COUNT_OF(matches), matches);
 }
@@ -657,7 +647,7 @@ UDT_TEST("json/matches/CPMA/timed_over_time.dm_68")
 		{ 0, 86860, 266842 } // 1m + 2m
 	};
 
-	return TestMatchRanges("dm_68_cpma/timed_over_time.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("dm_68_cpma/timed_over_time.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/CPMA/forfeit_with_neg_score.dm_68")
@@ -667,7 +657,7 @@ UDT_TEST("json/matches/CPMA/forfeit_with_neg_score.dm_68")
 		{ 0, 29341, 49834 } // 20s
 	};
 
-	return TestMatchRanges("dm_68_cpma/forfeit_with_neg_score.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("dm_68_cpma/forfeit_with_neg_score.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/CPMA/3_matches_2_gamestates.dm_68")
@@ -681,7 +671,7 @@ UDT_TEST("json/matches/CPMA/3_matches_2_gamestates.dm_68")
 	};
 #undef TS
 
-	return TestMatchRanges("dm_68_cpma/3_matches_2_gamestates.dm_68", 2, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("dm_68_cpma/3_matches_2_gamestates.dm_68", 2, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/VQ3/baseq3_1_map_2_matches.dm_68")
@@ -692,7 +682,7 @@ UDT_TEST("json/matches/VQ3/baseq3_1_map_2_matches.dm_68")
 		{ 0, 292854, 292854 + 60000 }  // 4:52 -> 5:52 (1m)
 	};
 
-	return TestMatchRanges("baseq3_1_map_2_matches.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("baseq3_1_map_2_matches.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/Edawn/edawn_1_map_2_matches.dm_68")
@@ -703,7 +693,7 @@ UDT_TEST("json/matches/Edawn/edawn_1_map_2_matches.dm_68")
 		{ 0, 183549, 183549 + 60000 } // 3:03 -> 4:03 (1m)
 	};
 
-	return TestMatchRanges("edawn_1_map_2_matches.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("edawn_1_map_2_matches.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/CPMA/cpma_2_maps_1_match_per_map.dm_68")
@@ -716,7 +706,7 @@ UDT_TEST("json/matches/CPMA/cpma_2_maps_1_match_per_map.dm_68")
 	};
 #undef TS
 
-	return TestMatchRanges("cpma_2_maps_1_match_per_map.dm_68", 2, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("cpma_2_maps_1_match_per_map.dm_68", 2, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/CPMA/demo_pack_1/duels")
@@ -734,8 +724,6 @@ UDT_TEST("json/matches/CPMA/demo_pack_1/duels")
 	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-cpm15-2014_11_20-01_51_47.dm_68", 600));
 	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-industrial-2014_11_20-00_35_10.dm_68", 600));
 	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-pukka3tourney2-2014_11_20-01_29_46.dm_68", 600));
-
-	return true;
 }
 
 UDT_TEST("json/matches/CPMA/demo_pack_1/CTFS")
@@ -743,8 +731,6 @@ UDT_TEST("json/matches/CPMA/demo_pack_1/CTFS")
 	UDT_ENSURE(TestMatchDuration("demo_pack_1/CTFS-ojfc-06-2014_11_21-23_59_56.dm_68", 186)); // 0:43 -> 3:49
 	UDT_ENSURE(TestMatchDuration("demo_pack_1/CTFS-ojfc-01-2014_11_21-23_55_38.dm_68", 199)); // 0:35 -> 3:54
 	UDT_ENSURE(TestMatchDuration("demo_pack_1/CTFS-myT-ojfc-09-2014_11_21-23_35_49.dm_68", 279)); // 2:50 -> 7:29
-
-	return true;
 }
 
 UDT_TEST("json/matches/CPMA/special")
@@ -758,8 +744,6 @@ UDT_TEST("json/matches/CPMA/special")
 	UDT_ENSURE(TestMatchDuration("dm_68_cpma/ftag.dm_68", 50)); // 8:53 -> 9:43
 	UDT_ENSURE(TestMatchDuration("dm_68_cpma/hm.dm_68", 62)); // 2:53 -> 3:55
 	UDT_ENSURE(TestMatchless("dm_68_cpma/da_sl0_sl3_sl0.dm_68")); // DA has no matches.
-
-	return true;
 }
 
 UDT_TEST("json/matches/OSP/old")
@@ -768,8 +752,6 @@ UDT_TEST("json/matches/OSP/old")
 	UDT_ENSURE(TestMatchDuration("dm_48/tdm.dm_48", 20 * 60));
 	UDT_ENSURE(TestMatchDuration("dm3/duel.dm3", 15 * 60));
 	UDT_ENSURE(TestMatchDuration("dm3/tdm.dm3", 20 * 60));
-
-	return true;
 }
 
 UDT_TEST("json/matches/QL")
@@ -795,16 +777,12 @@ UDT_TEST("json/matches/QL")
 	UDT_ENSURE(TestMatchDuration("dm_91/duel_forfeit_disconnect.dm_91", 450)); // 0:45 -> 8:15
 	UDT_ENSURE(TestMatchDuration("dm_91/tdm.dm_91", 20 * 60));
 	UDT_ENSURE(TestMatchDuration("dm_91/tdm_timeouts_mercylimit.dm_91", 1546)); // 11:47 -> 37:33
-
-	return true;
 }
 
 UDT_TEST("json/matches/RtCW/rtcwpro_stopwatch.dm_60")
 {
 	// single round, failed to set a time
 	UDT_ENSURE(TestMatchDuration("dm_60/rtcwpro_stopwatch.dm_60", 10 * 60));
-
-	return true;
 }
 
 UDT_TEST("json/matches/RtCW/osp_stopwatch.dm_60")
@@ -817,7 +795,7 @@ UDT_TEST("json/matches/RtCW/osp_stopwatch.dm_60")
 	};
 #undef TS
 
-	return TestMatchRanges("dm_60/osp_stopwatch.dm_60", 1, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("dm_60/osp_stopwatch.dm_60", 1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 UDT_TEST("json/matches/RtCW/wolfpro_stopwatch.dm_60")
@@ -832,7 +810,7 @@ UDT_TEST("json/matches/RtCW/wolfpro_stopwatch.dm_60")
 	};
 #undef TS
 
-	return TestMatchRanges("dm_60/wolfpro_stopwatch.dm_60", 1, (u32)UDT_COUNT_OF(matches), matches);
+	TestMatchRanges("dm_60/wolfpro_stopwatch.dm_60", 1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
 #endif

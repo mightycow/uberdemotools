@@ -29,7 +29,7 @@ struct TestContext
 
 extern TestContext ctx;
 
-typedef bool (*udtTestFunction)();
+typedef void (*udtTestFunction)();
 
 void RegisterTest(udtTestFunction test, const char* section, const char* name, bool solo);
 
@@ -58,17 +58,16 @@ struct TestRegisterer
 	if(!(Condition)) \
 	{ \
 		UDT_BREAK(); \
-		fprintf(stderr, "    false: '%s' at line %d\n", #Condition, __LINE__); \
-		return false; \
+		ThrowException("'%s' at line %d is false", #Condition, __LINE__); \
 	}
 
 #define UDT_TEST_FILE(FileTitle) \
 	static const char* s_fileTitle = FileTitle
 
 #define UDT_TEST_IMPL(TestTitle, Solo) \
-	static bool UDT_CONCAT(TestFunction_, __LINE__)(); \
+	static void UDT_CONCAT(TestFunction_, __LINE__)(); \
 	static TestRegisterer UDT_CONCAT(g_registerer_, __LINE__)(UDT_CONCAT(&TestFunction_, __LINE__), s_fileTitle, TestTitle, Solo); \
-	static bool UDT_CONCAT(TestFunction_, __LINE__)()
+	static void UDT_CONCAT(TestFunction_, __LINE__)()
 
 #define UDT_TEST(TestTitle) \
 	UDT_TEST_IMPL(TestTitle, false)
