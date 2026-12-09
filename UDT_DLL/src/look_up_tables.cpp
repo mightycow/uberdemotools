@@ -1615,7 +1615,7 @@ struct idGameType68_CPMA
 		HM = -1,
 		FFA = 0,
 		Duel = 1,
-		SP = 2,
+		DA = 2,
 		TDM = 3,
 		CTF = 4,
 		CA = 5,
@@ -1633,7 +1633,7 @@ static s32 GetUDTGameTypeCPMA(s32 gt)
 		case idGameType68_CPMA::HM: return (s32)udtGameType::HM;
 		case idGameType68_CPMA::FFA: return (s32)udtGameType::FFA;
 		case idGameType68_CPMA::Duel: return (s32)udtGameType::Duel;
-		case idGameType68_CPMA::SP: return (s32)udtGameType::SP;
+		case idGameType68_CPMA::DA: return (s32)udtGameType::DA;
 		case idGameType68_CPMA::TDM: return (s32)udtGameType::TDM;
 		case idGameType68_CPMA::CTF: return (s32)udtGameType::CTF;
 		case idGameType68_CPMA::CA: return (s32)udtGameType::CA;
@@ -1652,7 +1652,7 @@ static s32 GetIdGameTypeCPMA(s32 gt)
 		case udtGameType::HM: return (s32)idGameType68_CPMA::HM;
 		case udtGameType::FFA: return (s32)idGameType68_CPMA::FFA;
 		case udtGameType::Duel: return (s32)idGameType68_CPMA::Duel;
-		case udtGameType::SP: return (s32)idGameType68_CPMA::SP;
+		case udtGameType::DA: return (s32)idGameType68_CPMA::DA;
 		case udtGameType::TDM: return (s32)idGameType68_CPMA::TDM;
 		case udtGameType::CTF: return (s32)idGameType68_CPMA::CTF;
 		case udtGameType::CA: return (s32)idGameType68_CPMA::CA;

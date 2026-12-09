@@ -945,6 +945,7 @@ struct udtGameTypeMask
 	N(Duel, "1v1", "Duel", udtGameTypeMask::HasFragLimit) \
 	N(Race, "race", "Race", udtGameTypeMask::None) \
 	N(HM, "HM", "HoonyMode", udtGameTypeMask::HasRoundLimit | udtGameTypeMask::RoundBased) \
+	N(DA, "DA", "Duel Arena", udtGameTypeMask::HasRoundLimit | udtGameTypeMask::RoundBased) \
 	N(RedRover, "RR", "Red Rover", udtGameTypeMask::HasRoundLimit | udtGameTypeMask::RoundBased) \
 	N(TDM, "TDM", "Team DeathMatch", udtGameTypeMask::HasFragLimit | udtGameTypeMask::Team) \
 	N(CBTDM, "CBTDM", "ClanBase Team DeathMatch", udtGameTypeMask::HasFragLimit | udtGameTypeMask::Team) \
