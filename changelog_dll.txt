@@ -15,6 +15,7 @@ FIX: The persistant player state array was not set properly during 3->68 convers
 FIX: The "scores" command gets fixed during 3->68 conversions for proper HUD display
 FIX: UDT_cutter, UDT_merger, UDT_splitter: fixed -q command-line parsing
 FIX: General analyzer: now detecting and reporting the DA game type for CPMA
+FIX: General analyzer: corrected match list generation (e.g. missing VQ3/OSP matches)
 FIX: Stats analyzer: no longer crashing with minqlxtended demos with commands and snapshots before the first gamestate
 FIX: Gamestate analyzer: ignoring minqlxtended' early snapshots before the time rewind when computing the time ranges
 FIX: Gamestate analyzer: Quake Live clan name extraction logic was always active and could truncate player names

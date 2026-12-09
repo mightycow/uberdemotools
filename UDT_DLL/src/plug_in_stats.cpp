@@ -194,6 +194,7 @@ void udtParserPlugInStats::ProcessGamestateMessage(const udtGamestateCallbackArg
 		AddCurrentStats();
 	}
 	_analyzer.ProcessGamestateMessage(arg, parser);
+	_analyzer.PostProcess();
 
 	_plugInTokenizer = &parser._context->Tokenizer;
 	_protocol = parser._inProtocol;
@@ -252,6 +253,7 @@ void udtParserPlugInStats::ProcessCommandMessage(const udtCommandCallbackArg& ar
 		AddCurrentStats();
 		_analyzer.ResetForNextMatch();
 	}
+	_analyzer.PostProcess();
 
 	if(_tokenizer->GetArgCount() < 2)
 	{
@@ -342,6 +344,7 @@ void udtParserPlugInStats::ProcessSnapshotMessage(const udtSnapshotCallbackArg& 
 	}
 
 	_analyzer.ProcessSnapshotMessage(arg, parser);
+	_analyzer.PostProcess();
 }
 
 void udtParserPlugInStats::ClearMatchList()

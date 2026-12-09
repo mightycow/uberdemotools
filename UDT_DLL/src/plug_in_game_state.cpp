@@ -93,11 +93,11 @@ void udtParserPlugInGameState::FinishDemoAnalysis()
 
 void udtParserPlugInGameState::ProcessGamestateMessage(const udtGamestateCallbackArg& info, udtBaseParser& parser)
 {
-	_analyzer.ProcessGamestateMessage(info, parser);
-	if(_analyzer.GameStateIndex() > 0 && parser._inLastParsedGameStateValid)
+	if(_analyzer.GameStateIndex() >= 0 && parser._inLastParsedGameStateValid)
 	{
 		AddCurrentGameState();
 	}
+	_analyzer.ProcessGamestateMessage(info, parser);
 
 	_protocol = parser._inProtocol;
 
@@ -126,6 +126,8 @@ void udtParserPlugInGameState::ProcessGamestateMessage(const udtGamestateCallbac
 void udtParserPlugInGameState::ProcessSnapshotMessage(const udtSnapshotCallbackArg& info, udtBaseParser& parser)
 {
 	_analyzer.ProcessSnapshotMessage(info, parser);
+	AddCurrentMatchIfValid();
+	_analyzer.PostProcess();
 
 	const s32 serverTime = parser._inServerTime;
 	if(_prevServerTime != UDT_S32_MIN && serverTime < _prevServerTime)
@@ -158,6 +160,7 @@ void udtParserPlugInGameState::ProcessCommandMessage(const udtCommandCallbackArg
 {
 	_analyzer.ProcessCommandMessage(info, parser);
 	AddCurrentMatchIfValid();
+	_analyzer.PostProcess();
 
 	const idTokenizer& tokenizer = parser.GetTokenizer();
 	s32 csIndex = 0;

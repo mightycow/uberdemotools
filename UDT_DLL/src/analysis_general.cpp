@@ -115,11 +115,36 @@ void udtGeneralAnalyzer::FinishDemoAnalysis()
 	}
 }
 
-void udtGeneralAnalyzer::ProcessSnapshotMessage(const udtSnapshotCallbackArg& /*arg*/, udtBaseParser& parser)
+void udtGeneralAnalyzer::ProcessSnapshotMessage(const udtSnapshotCallbackArg& arg, udtBaseParser& parser)
 {
 	if(_warmUpEndTime == FIRST_SNAPSHOT_TIME)
 	{
 		_warmUpEndTime = parser._inServerTime;
+	}
+
+	if(_gameState == udtGameState::InProgress)
+	{
+		_matchEndTime = arg.Snapshot->serverTime;
+	}
+	if((_game == udtGame::Q3 || _game == udtGame::OSP || _game == udtGame::CPMA) &&
+		_gameState != udtGameState::Intermission)
+	{
+		idPlayerStateBase* const ps = GetPlayerState(arg.Snapshot, _protocol);
+		if(ps != NULL && ps->pm_type == PM_INTERMISSION)
+		{
+			UpdateGameState(udtGameState::Intermission);
+		}
+	}
+	if(_game == udtGame::Q3 || _game == udtGame::OSP || _game == udtGame::CPMA)
+	{
+		idPlayerStateBase* const ps = GetPlayerState(arg.Snapshot, _protocol);
+		_q3Intermission = ps != NULL && ps->pm_type == PM_INTERMISSION;
+	}
+
+	if(_game == udtGame::CPMA && _gameType == udtGameType::DA)
+	{
+		_lastGameState = udtGameState::WarmUp;
+		_gameState = udtGameState::WarmUp;
 	}
 }
 
@@ -129,6 +154,7 @@ void udtGeneralAnalyzer::ProcessGamestateMessage(const udtGamestateCallbackArg& 
 	_parser = &parser;
 	_protocol = parser._inProtocol;
 	_gamePlay = _protocol <= udtProtocol::Dm68 ? udtGamePlay::VQ3 : udtGamePlay::CQL;
+	_q3Intermission = false;
 
 	_processingGameState = true;
 
@@ -205,6 +231,12 @@ void udtGeneralAnalyzer::ProcessGamestateMessage(const udtGamestateCallbackArg& 
 		{
 			ProcessOSPGamePlayConfigString(parser._inConfigStrings[CS_OSP_GAMEPLAY].GetPtr());
 		}
+	}
+
+	if(_game == udtGame::CPMA && _gameType == udtGameType::DA)
+	{
+		_lastGameState = udtGameState::WarmUp;
+		_gameState = udtGameState::WarmUp;
 	}
 
 	_processingGameState = false;
@@ -286,8 +318,7 @@ void udtGeneralAnalyzer::ProcessCommandMessage(const udtCommandCallbackArg& /*ar
 		}
 	}
 	
-	if(_game != udtGame::CPMA &&
-	   _game != udtGame::RTCW &&
+	if((_game == udtGame::Q3 || _game == udtGame::OSP || _game == udtGame::QL) &&
 	   tokenizer.GetArgCount() == 1 &&
 	   udtString::Equals(command, "map_restart"))
 	{
@@ -408,6 +439,17 @@ void udtGeneralAnalyzer::ProcessCommandMessage(const udtCommandCallbackArg& /*ar
 	{
 		ProcessQLPauseEndConfigString(configString);
 	}
+
+	if(_game == udtGame::CPMA && _gameType == udtGameType::DA)
+	{
+		_lastGameState = udtGameState::WarmUp;
+		_gameState = udtGameState::WarmUp;
+	}
+}
+
+void udtGeneralAnalyzer::PostProcess()
+{
+	_lastGameState = _gameState;
 }
 
 void udtGeneralAnalyzer::SetIntermissionEndTime()
@@ -446,7 +488,7 @@ bool udtGeneralAnalyzer::HasMatchJustStarted() const
 
 bool udtGeneralAnalyzer::HasMatchJustEnded() const
 {
-	// In CPMA forfeits, we go from InProgress to WarmUp.
+	// In old CPMA forfeits, we go from InProgress to WarmUp.
 	return _lastGameState == udtGameState::InProgress && 
 		(_gameState == udtGameState::WarmUp || _gameState == udtGameState::Intermission);
 }
@@ -625,6 +667,16 @@ void udtGeneralAnalyzer::ProcessCPMAGameInfoConfigString(const char* configStrin
 
 	udtVMScopedStackAllocator tempAllocScope(*_tempAllocator);
 
+	s32 gameType = 0;
+	if(ParseConfigStringValueInt(gameType, *_tempAllocator, "t", configString))
+	{
+		s32 gameTypeUDT = 0;
+		if(udtGetUDTMagicNumber(&gameTypeUDT, udtMagicNumberType::GameType, gameType, _protocol, _mod) == udtErrorCode::None)
+		{
+			_gameType = (udtGameType::Id)gameTypeUDT;
+		}
+	}
+
 	s32 gamePlay = 0;
 	if(ParseConfigStringValueInt(gamePlay, *_tempAllocator, "pm", configString))
 	{
@@ -701,26 +753,30 @@ void udtGeneralAnalyzer::ProcessCPMAGameInfoConfigString(const char* configStrin
 
 	s32 tw = -1;
 	s32 ts = -1;
-	if(ParseConfigStringValueInt(tw, *_tempAllocator, "tw", configString) &&
-	   ParseConfigStringValueInt(ts, *_tempAllocator, "ts", configString))
+	if(!_q3Intermission &&
+		ParseConfigStringValueInt(tw, *_tempAllocator, "tw", configString) &&
+		ParseConfigStringValueInt(ts, *_tempAllocator, "ts", configString))
 	{
-		// CPMA problem:
-		// Can go from InProgress to WarmUp for CTFS/CA rounds.
-		// So we only keep the very first round start until we get a real match end.
+		// CPMA round-based mode issue.
+		// CTFS/CA/HM/FTAG/DA: (tw=0 -> tw>0) and (tw>0 -> tw=0) can happen during a match.
+		// CTFS/CA/HM/FTAG   : tw is never -1 during a match
+		//                 DA: tw can be   -1 between rounds when limit is = 1
+		//                 DA: tw is never -1 between rounds when limit is > 1
 		if(tw == 0)
 		{
 			UpdateGameState(udtGameState::InProgress);
-			if(_matchStartTime == UDT_S32_MIN)
+			if(HasMatchJustStarted())
 			{
 				_prevMatchStartTime = _matchStartTime;
 				_matchStartTime = ts;
+				_matchEndTime = ts;
 			}
 		}
 		else if(tw > 0)
 		{
-			UpdateGameState(udtGameState::CountDown);
-			if(_lastGameState != udtGameState::WarmUp)
+			if(_gameState != udtGameState::InProgress)
 			{
+				UpdateGameState(udtGameState::CountDown);
 				_warmUpEndTime = _processingGameState ? FIRST_SNAPSHOT_TIME : _parser->_inServerTime;
 			}
 		}
@@ -847,7 +903,8 @@ void udtGeneralAnalyzer::ProcessIntermissionConfigString(const udtString& config
 
 void udtGeneralAnalyzer::ProcessGameTypeFromServerInfo(const char* configString)
 {
-	if(configString == NULL)
+	if(configString == NULL ||
+		_game == udtGame::CPMA)
 	{
 		return;
 	}
@@ -863,7 +920,6 @@ void udtGeneralAnalyzer::ProcessGameTypeFromServerInfo(const char* configString)
 	udtMod::Id mod;
 	switch(_game)
 	{
-		case udtGame::CPMA: mod = udtMod::CPMA; break;
 		case udtGame::OSP: mod = udtMod::OSP; break;
 		default: mod = udtMod::None; break;
 	}
@@ -1075,6 +1131,7 @@ void udtGeneralAnalyzer::ProcessWolfInfoConfigString(const char* configString)
 	if(HasMatchJustStarted())
 	{
 		_matchStartTime = _parser->_inServerTime;
+		_matchEndTime = _parser->_inServerTime;
 	}
 	else if(HasMatchJustEnded())
 	{
@@ -1321,11 +1378,8 @@ bool udtGeneralAnalyzer::IsIntermission()
 void udtGeneralAnalyzer::UpdateMatchStartTime()
 {
 	const s32 newStartTime = GetLevelStartTime();
-	if(_matchEndTime == UDT_S32_MIN || newStartTime < _matchEndTime)
-	{
-		_prevMatchStartTime = _matchStartTime;
-		_matchStartTime = newStartTime;
-	}
+	_prevMatchStartTime = _matchStartTime;
+	_matchStartTime = newStartTime;
 }
 
 void udtGeneralAnalyzer::ResetForNextGameState()

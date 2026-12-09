@@ -17,6 +17,7 @@ public:
 	void ProcessSnapshotMessage(const udtSnapshotCallbackArg& arg, udtBaseParser& parser);
 	void ProcessGamestateMessage(const udtGamestateCallbackArg& arg, udtBaseParser& parser);
 	void ProcessCommandMessage(const udtCommandCallbackArg& arg, udtBaseParser& parser);
+	void PostProcess(); // Call once you're done detecting state transitions with HasMatchJustStarted/Ended.
 
 	void SetIntermissionEndTime();
 	void ResetForNextMatch();
@@ -150,4 +151,5 @@ private:
 	bool _timeOut;
 	bool _mercyLimited;
 	bool _serverPause;
+	bool _q3Intermission;
 };

@@ -81,6 +81,18 @@ static json json_array_get_object(json node, size_t index)
 	return objNode;
 }
 
+static bool json_is_null_or_empty_array(json node)
+{
+	UDT_ENSURE(json_type(node) == JSON_NULL || json_type(node) == JSON_ARRAY);
+	if(json_type(node) == JSON_ARRAY)
+	{
+		const u32 size = (u32)json_array_count(node);
+		UDT_ENSURE(size == 0);
+	}
+
+	return true;
+}
+
 static void Run(const char* exeName, const char* argsFormat, ...)
 {
 	static char cmd[8096];
@@ -129,6 +141,167 @@ static bool ValidatePlayerNames(const char* jsonString, const char** cleanPlayer
 
 		playerNode = json_next(playerNode);
 	}
+
+	return true;
+}
+
+struct Match
+{
+	int gameStateIndex;
+	int startTimeMs;
+	int endTimeMs;
+};
+
+static bool ValidateMatchRanges(const char* jsonString, u32 gameStateCount, u32 matchCount, const Match* matches)
+{
+	const json gsArrayNode = json_root_get_array(jsonString, "gameStates");
+	UDT_ENSURE((u32)json_array_count(gsArrayNode) == gameStateCount);
+	u8 found[256] = {};
+	UDT_ENSURE((u32)UDT_COUNT_OF(found) >= matchCount);
+
+	u32 totalMatchCount = 0;
+	for(u32 jg = 0; jg < gameStateCount; ++jg)
+	{
+		const json gsNode = json_array_get_object(gsArrayNode, (size_t)jg);
+		const json matchesNode = json_object_get_array(gsNode, "matches");
+		const u32 gsMatchCount = (u32)json_array_count(matchesNode);
+		if(gameStateCount == 1)
+		{
+			UDT_ENSURE(gsMatchCount == matchCount);
+		}
+
+		totalMatchCount += gsMatchCount;
+		for(u32 jm = 0; jm < gsMatchCount; ++jm)
+		{
+			const json matchNode = json_array_get_object(matchesNode, (size_t)jm);
+			const int startTimeMs = json_object_get_int(matchNode, "startTime");
+			const int endTimeMs = json_object_get_int(matchNode, "endTime");
+			const int startTime = startTimeMs / 1000;
+			const int endTime = endTimeMs / 1000;
+			bool foundThis = false;
+			for(u32 m = 0; m < matchCount; ++m)
+			{
+				if(found[m])
+				{
+					continue;
+				}
+
+				const Match& match = matches[m];
+				if(match.gameStateIndex == (int)jg &&
+					abs(match.startTimeMs / 1000 - startTime) <= 1 &&
+					abs(match.endTimeMs / 1000 - endTime) <= 1)
+				{
+					found[m] = 1;
+					foundThis = true;
+					break;
+				}
+			}
+
+			UDT_ENSURE(foundThis);
+		}
+	}
+	UDT_ENSURE(totalMatchCount == matchCount);
+
+	u32 missingCount = 0;
+	for(u32 i = 0; i < matchCount; ++i)
+	{
+		if(found[i] == 0)
+		{
+			missingCount++;
+			fprintf(stderr, "Expected match at index %d was not found\n", (int)i);
+		}
+	}
+	UDT_ENSURE(missingCount == 0);
+
+	return true;
+}
+
+static bool ValidateMatchDurationInGameStates(const char* jsonString, int durationSec)
+{
+	const json gsArrayNode = json_root_get_array(jsonString, "gameStates");
+	UDT_ENSURE((u32)json_array_count(gsArrayNode) == 1);
+
+	const json gsNode = json_array_get_object(gsArrayNode, 0);
+	const json matchesNode = json_object_get_array(gsNode, "matches");
+	const u32 matchCount = (u32)json_array_count(matchesNode);
+	UDT_ENSURE(matchCount == 1);
+
+	const json matchNode = json_array_get_object(matchesNode, 0);
+	const int startTimeMs = json_object_get_int(matchNode, "startTime");
+	const int endTimeMs = json_object_get_int(matchNode, "endTime");
+	const int durationMs = endTimeMs - startTimeMs;
+	const int duration = durationMs / 1000;
+	UDT_ENSURE(abs(duration - durationSec) <= 1);
+
+	return true;
+}
+
+static bool ValidateMatchDurationInStats(const char* jsonString, int durationSec)
+{
+	const json statsArrayNode = json_root_get_array(jsonString, "matchStats");
+	UDT_ENSURE((u32)json_array_count(statsArrayNode) == 1);
+
+	const json statsNode = json_array_get_object(statsArrayNode, 0);
+	const int startTimeMs = json_object_get_int(statsNode, "startTime");
+	const int endTimeMs = json_object_get_int(statsNode, "endTime");
+	const int durationMs = endTimeMs - startTimeMs;
+	const int duration = durationMs / 1000;
+	UDT_ENSURE(abs(duration - durationSec) <= 1);
+
+	return true;
+}
+
+static bool ValidateMatchlessInGameStates(const char* jsonString)
+{
+	const json gsArrayNode = json_get(jsonString, "gameStates");
+	UDT_ENSURE((u32)json_array_count(gsArrayNode) == 1);
+
+	const json gsNode = json_array_get_object(gsArrayNode, 0);
+	const json matchesNode = json_object_get(gsNode, "matches");
+	UDT_ENSURE(json_is_null_or_empty_array(matchesNode));
+
+	return true;
+}
+
+static bool ValidateMatchlessInStats(const char* jsonString)
+{
+	const json statsArrayNode = json_get(jsonString, "matchStats");
+	UDT_ENSURE(json_is_null_or_empty_array(statsArrayNode));
+
+	return true;
+}
+
+static bool TestMatchRanges(const char* demoFilePath, u32 gameStateCount, u32 matchCount, const Match* matches)
+{
+	const char* const jsonString = RunAndCaptureOutput("UDT_json", "-c -a=g \"%s/%s\"", ctx.DemoDir, demoFilePath);
+	UDT_ENSURE(jsonString != nullptr);
+	UDT_ENSURE(json_valid(jsonString));
+	json_parse(jsonString);
+	UDT_ENSURE(ValidateMatchRanges(jsonString, gameStateCount, matchCount, matches));
+
+	return true;
+}
+
+static bool TestMatchDuration(const char* demoFilePath, int durationSec)
+{
+	const char* const jsonString = RunAndCaptureOutput("UDT_json", "-c -a=gs \"%s/%s\"", ctx.DemoDir, demoFilePath);
+	UDT_ENSURE(jsonString != nullptr);
+	UDT_ENSURE(json_valid(jsonString));
+	json_parse(jsonString);
+	UDT_ENSURE(ValidateMatchDurationInGameStates(jsonString, durationSec));
+	UDT_ENSURE(ValidateMatchDurationInStats(jsonString, durationSec));
+
+	return true;
+}
+
+static bool TestMatchless(const char* demoFilePath)
+{
+	const char* const jsonString = RunAndCaptureOutput("UDT_json", "-c -a=gs \"%s/%s\"", ctx.DemoDir, demoFilePath);
+	UDT_ENSURE(jsonString != nullptr);
+	UDT_ENSURE(json_valid(jsonString));
+	json_parse(jsonString);
+	UDT_ENSURE(ValidateMatchlessInGameStates(jsonString));
+	UDT_ENSURE(ValidateMatchlessInStats(jsonString));
 
 	return true;
 }
@@ -448,25 +621,218 @@ UDT_TEST("json/captures/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68")
 	return TestCaptures("demo_pack_1/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68", captures, (u32)UDT_COUNT_OF(captures));
 }
 
-#if 0 // @TODO: these fail!
 
-// @TODO: similar: edawn_1_map_2_matches.dm_68
-UDT_TEST("json/matches/baseq3_1_map_2_matches.dm_68")
+
+UDT_TEST("json/matches/CPMA/myT(POV)-vs-Sylver-akumacpm1a-2014_11_20-00_47_43.dm_68")
 {
-	const char* const jsonString = RunAndCaptureOutput("UDT_json", "-c -a=g \"%s/%s\"",
-		ctx.DemoDir,
-		"baseq3_1_map_2_matches.dm_68");
-	UDT_ENSURE(jsonString != nullptr);
-	UDT_ENSURE(json_valid(jsonString));
-	json_parse(jsonString);
-	const json gsArrayNode = json_root_get_array(jsonString, "gameStates");
-	UDT_ENSURE(json_array_count(gsArrayNode) == 1);
-	const json gs0Node = json_array_get_object(gsArrayNode, 0);
-	const json matchNode = json_object_get_array(gs0Node, "matches");
-	UDT_ENSURE(json_array_count(matchNode) == 2);
-	// @TODO: check start and end times too...
+	const Match matches[] =
+	{
+		{ 0, 128506, 728479 } // 10m
+	};
+
+	return TestMatchRanges(
+		"demo_pack_1/myT(POV)-vs-Sylver-akumacpm1a-2014_11_20-00_47_43.dm_68",
+		1, (u32)UDT_COUNT_OF(matches), matches);
 }
 
-#endif
+UDT_TEST("json/matches/CPMA/CTFS-ojfc-01-2014_11_21-23_55_38.dm_68")
+{
+	// Game state can flip between in-progress and countdown *during a match*.
+#define TS(M, S) ServerTimeSec(M, S) * 1000
+	const Match matches[] =
+	{
+		{ 0, 35215, TS(3,54) } // 0:35 -> 3:54 (~3m 19s)
+	};
+#undef TS
+
+	return TestMatchRanges(
+		"demo_pack_1/CTFS-ojfc-01-2014_11_21-23_55_38.dm_68",
+		1, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/CPMA/timed_over_time.dm_68")
+{
+	const Match matches[] =
+	{
+		{ 0, 86860, 266842 } // 1m + 2m
+	};
+
+	return TestMatchRanges("dm_68_cpma/timed_over_time.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/CPMA/forfeit_with_neg_score.dm_68")
+{
+	const Match matches[] =
+	{
+		{ 0, 29341, 49834 } // 20s
+	};
+
+	return TestMatchRanges("dm_68_cpma/forfeit_with_neg_score.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/CPMA/3_matches_2_gamestates.dm_68")
+{
+#define TS(M, S) ServerTimeSec(M, S) * 1000
+	const Match matches[] =
+	{
+		{ 0, 19540, 212854 }, // 0, 0:19 -> 3:32 (3m 13s)
+		{ 0, TS(4,5), TS(7,46) }, // 0, 4:05 -> 7:46 (3m 41s)
+		{ 1, 45610, 645583 } // 1, 0:45 -> 10:45 (10m)
+	};
+#undef TS
+
+	return TestMatchRanges("dm_68_cpma/3_matches_2_gamestates.dm_68", 2, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/VQ3/baseq3_1_map_2_matches.dm_68")
+{
+	const Match matches[] =
+	{
+		{ 0, 194081, 194081 + 60000 }, // 3:14 -> 4:14 (1m)
+		{ 0, 292854, 292854 + 60000 }  // 4:52 -> 5:52 (1m)
+	};
+
+	return TestMatchRanges("baseq3_1_map_2_matches.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/Edawn/edawn_1_map_2_matches.dm_68")
+{
+	const Match matches[] =
+	{
+		{ 0, 76861, 76861 + 60000 }, // 1:16 -> 2:16 (1m)
+		{ 0, 183549, 183549 + 60000 } // 3:03 -> 4:03 (1m)
+	};
+
+	return TestMatchRanges("edawn_1_map_2_matches.dm_68", 1, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/CPMA/cpma_2_maps_1_match_per_map.dm_68")
+{
+#define TS(M, S) ServerTimeSec(M, S) * 1000
+	const Match matches[] =
+	{
+		{ 0, 175136, TS(3,14) }, // 2:55 -> 3:14 (~19s)
+		{ 1, 214476, TS(3,56) } // 3:34 -> 3:56 (~22s)
+	};
+#undef TS
+
+	return TestMatchRanges("cpma_2_maps_1_match_per_map.dm_68", 2, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/CPMA/demo_pack_1/duels")
+{
+	// These are all full 10 minutes matches.
+	// @NOTE: myT(POV)-vs-naper-pukka3tourney2-2014_11_19-18_37_56.dm_68
+	// Config string 672 (CS_CPMA_GAME_INFO) is updated during the intermission.
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-naper-courage-b9-2014_11_20-01_18_18.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-naper-cpm24-2014_11_19-18_24_49.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-naper-hektik-2014_11_20-02_03_44.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-naper-pukka3tourney2-2014_11_19-18_37_56.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-naper-pukka3tourney2-2014_11_20-01_40_48.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-akumacpm1a-2014_11_20-00_47_43.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-courage-b9-2014_11_20-01_02_20.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-cpm15-2014_11_20-01_51_47.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-industrial-2014_11_20-00_35_10.dm_68", 600));
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/myT(POV)-vs-Sylver-pukka3tourney2-2014_11_20-01_29_46.dm_68", 600));
+
+	return true;
+}
+
+UDT_TEST("json/matches/CPMA/demo_pack_1/CTFS")
+{
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/CTFS-ojfc-06-2014_11_21-23_59_56.dm_68", 186)); // 0:43 -> 3:49
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/CTFS-ojfc-01-2014_11_21-23_55_38.dm_68", 199)); // 0:35 -> 3:54
+	UDT_ENSURE(TestMatchDuration("demo_pack_1/CTFS-myT-ojfc-09-2014_11_21-23_35_49.dm_68", 279)); // 2:50 -> 7:29
+
+	return true;
+}
+
+UDT_TEST("json/matches/CPMA/special")
+{
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/forfeit_with_comebacks.dm_68", 136)); // 1:07 -> 3:23
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/forfeit_with_neg_score.dm_68", 20)); // 0:29 -> 0:49
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/no_over_time_tied.dm_68", 60)); // 4:49 -> 5:49
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/sudden_death_over_time.dm_68", 63)); // 2:28 -> 3:31
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/timed_over_time.dm_68", 180)); // 1:26 -> 4:26
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/ca.dm_68", 317)); // 7:46 -> 13:03
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/ftag.dm_68", 50)); // 8:53 -> 9:43
+	UDT_ENSURE(TestMatchDuration("dm_68_cpma/hm.dm_68", 62)); // 2:53 -> 3:55
+	UDT_ENSURE(TestMatchless("dm_68_cpma/da_sl0_sl3_sl0.dm_68")); // DA has no matches.
+
+	return true;
+}
+
+UDT_TEST("json/matches/OSP/old")
+{
+	UDT_ENSURE(TestMatchDuration("dm_48/duel.dm_48", 15 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_48/tdm.dm_48", 20 * 60));
+	UDT_ENSURE(TestMatchDuration("dm3/duel.dm3", 15 * 60));
+	UDT_ENSURE(TestMatchDuration("dm3/tdm.dm3", 20 * 60));
+
+	return true;
+}
+
+UDT_TEST("json/matches/QL")
+{
+	UDT_ENSURE(TestMatchDuration("dm_73/ca_cascores.dm_73", 9 * 60 + 24)); // blue wins after 9:24
+	UDT_ENSURE(TestMatchDuration("dm_73/ca_scores.dm_73", 12 * 60 + 53)); // blue wins after 12:53
+	UDT_ENSURE(TestMatchDuration("dm_73/ca_scores_ca.dm_73", 7 * 60 + 56)); // red wins after 7:56
+	UDT_ENSURE(TestMatchDuration("dm_73/ctf_ctfscores.dm_73", 20 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_73/ctf_scores_ctf.dm_73", 20 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_73/duel_scores.dm_73", 10 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_73/duel_scores_dscores.dm_73", 10 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_73/duel_server_pause.dm_73", 10 * 60 + 19)); // ref pause: 19 seconds
+	UDT_ENSURE(TestMatchDuration("dm_73/tdm_tdmscores.dm_73", 20 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_73/tdm_tdmscores2.dm_73", 5 * 60 + 57)); // forfeited after 5:57	
+	UDT_ENSURE(TestMatchDuration("dm_90/ca_lots_of_commands_1.dm_90", 1435)); // blue wins after 22:36, 2:44 -> 26:39, 1435s w/ timeouts
+	UDT_ENSURE(TestMatchDuration("dm_90/ctf.dm_90", 6 * 60 + 3)); // red wins after 6:03
+	UDT_ENSURE(TestMatchDuration("dm_90/duel_forfeit_spectator.dm_90", 1 * 60 + 25)); // forfeit after 1:25
+	UDT_ENSURE(TestMatchDuration("dm_90/ffa.dm_90", 7 * 60 + 59)); // 7:59
+	UDT_ENSURE(TestMatchDuration("dm_90/rr.dm_90", 2 * 60 + 39)); // 2:39
+	UDT_ENSURE(TestMatchDuration("dm_90/tdm_forfeit_while_winning.dm_90", 58)); // forfeit after 58s
+	UDT_ENSURE(TestMatchDuration("dm_91/ctf_with_overtime.dm_91", 22 * 60 + 12)); // 2:12 overtime
+	UDT_ENSURE(TestMatchDuration("dm_91/duel.dm_91", 10 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_91/duel_forfeit_disconnect.dm_91", 450)); // 0:45 -> 8:15
+	UDT_ENSURE(TestMatchDuration("dm_91/tdm.dm_91", 20 * 60));
+	UDT_ENSURE(TestMatchDuration("dm_91/tdm_timeouts_mercylimit.dm_91", 1546)); // 11:47 -> 37:33
+
+	return true;
+}
+
+UDT_TEST("json/matches/RtCW/rtcwpro_stopwatch.dm_60")
+{
+	// single round, failed to set a time
+	UDT_ENSURE(TestMatchDuration("dm_60/rtcwpro_stopwatch.dm_60", 10 * 60));
+
+	return true;
+}
+
+UDT_TEST("json/matches/RtCW/osp_stopwatch.dm_60")
+{
+#define TS(M, S) ServerTimeSec(M, S) * 1000
+	const Match matches[] =
+	{
+		{ 0, 52788598, TS(886,20) }, // 879:48.598 -> 886:20
+		{ 0, 53263848, TS(894,15) }  // 887:43.848 -> 894:15
+	};
+#undef TS
+
+	return TestMatchRanges("dm_60/osp_stopwatch.dm_60", 1, (u32)UDT_COUNT_OF(matches), matches);
+}
+
+UDT_TEST("json/matches/RtCW/wolfpro_stopwatch.dm_60")
+{
+#define TS(M, S) ServerTimeSec(M, S) * 1000
+	const Match matches[] =
+	{
+		{ 0, 2551050, TS(48,16) }, // 42:31.050 -> 48:16
+		{ 0, 2988450, TS(55,33) }, // 49:48.450 -> 55:33 (34?)
+		{ 0, 3403250, TS(62,11) }, // 56:43.250 -> 62:11
+		{ 0, 3796950, TS(68,20) }  // 63:16.950 -> 68:20
+	};
+#undef TS
+
+	return TestMatchRanges("dm_60/wolfpro_stopwatch.dm_60", 1, (u32)UDT_COUNT_OF(matches), matches);
+}
 
 #endif
