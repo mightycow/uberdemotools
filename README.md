@@ -52,6 +52,7 @@ Overview of the binaries
 | UDT_converter   | Application<br>C++ | Windows Linux |  | Command-line application for converting demos to a different protocol version |
 | UDT_GUI         | Application<br>C#  | Windows       | [.NET Framework 4.0 Client Profile](http://www.microsoft.com/en-us/download/details.aspx?id=24872) | GUI application for demo analysis, information display, cutting by time or various patterns, time-shifting, merging, conversions, etc |
 | UDT_viewer      | Application<br>C++ | Windows Linux | Windows:<br>Direct3D 11<br>Linux:<br>GLFW 3.0+ | A 2D demo viewer for Q3 and QL that can generate heat maps |
+| viewer_map_gen  | Application<br>C++ | Windows Linux |  | Command-line application for generating the 2D viewer's map images and coordinates from .bsp files |
 
 Supported Formats
 -----------------
