@@ -5,8 +5,7 @@
 #include "file_stream.hpp"
 #include "utils.hpp"
 #include "file_system.hpp"
-#include "stb_image.h"
-#include "stb_image_write.h"
+#include "stb.hpp"
 
 #include <stdlib.h>
 

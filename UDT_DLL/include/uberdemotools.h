@@ -11,7 +11,8 @@
 #define  UDT_VERSION_STRING         UDT_MAKE_VERSION(UDT_VERSION_MAJOR, UDT_VERSION_MINOR, UDT_VERSION_REVISION)
 
 
-#if defined(_MSC_VER)
+/* Clang can define _MSC_VER */
+#if defined(_MSC_VER) && !defined(__clang__)
 #	define UDT_MSVC
 #	define UDT_MSVC_VER _MSC_VER
 #endif

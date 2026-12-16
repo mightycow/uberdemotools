@@ -30,3 +30,9 @@ q3dm7 retribution
 pukka3tourney2 toxicity
 qztourney7 furiousheights
 oxodm120 cure
+cpm1 wicked
+cpm1a wicked
+cpm3 useandabuse
+cpm3a useandabuse
+cpm3b_b1 useandabuse
+cpm15_redux cpm15

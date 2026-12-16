@@ -209,6 +209,7 @@ In alphabetical order:
 * gaiia
 * JackBender
 * Kimi|AHK
+* Kr3m
 * Maverick
 * Naper
 * oranjemetal
