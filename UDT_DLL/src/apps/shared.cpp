@@ -1,3 +1,7 @@
+#if defined(_MSC_VER) && !defined(__clang__)
+#	define _CRTDBG_MAP_ALLOC
+#	include <crtdbg.h>
+#endif
 #include "uberdemotools.h"
 #include "macros.hpp"
 #include "string.hpp"
@@ -12,7 +16,6 @@
 #	include <string.h>
 #	include <errno.h>
 #endif
-
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -139,6 +142,14 @@ extern "C"
 #endif
 int wmain(int argc, wchar_t** argvWide)
 {
+	// Dump memory leaks to stderr at program exit.
+#if defined(_MSC_VER)
+	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
+	_CrtSetReportMode(_CRT_WARN, _CRTDBG_MODE_FILE);
+	_CrtSetReportFile(_CRT_WARN, _CRTDBG_FILE_STDERR);
+	//_CrtSetBreakAlloc(666); // <-- set allocation ID to break on
+#endif
+
 	AddVectoredExceptionHandler(0, &ExceptionHandler);
 	udtSetCrashHandler(&CrashHandler);
 	udtInitLibrary();
@@ -184,7 +195,11 @@ int wmain(int argc, wchar_t** argvWide)
 	FindExecutableFileName(argv[0]);
 	ParseQuietOption(argc, argv);
 
-	return udt_main(argc, argv);
+	const int result = udt_main(argc, argv);
+
+	udtShutDownLibrary();
+
+	return result;
 }
 
 #else
