@@ -178,15 +178,21 @@ struct Platform
 
 	bool Init()
 	{
-		WNDCLASSW windowClass;
+		WNDCLASSEXW windowClass;
 		ZeroMemory(&windowClass, sizeof(windowClass));
+		windowClass.cbSize = sizeof(windowClass);
 		windowClass.lpfnWndProc = &MainWindowProc;
 		windowClass.hInstance = _instance;
 		windowClass.lpszClassName = WINDOW_CLASS_NAME;
 		windowClass.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
 		windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
 		windowClass.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
-		if(RegisterClassW(&windowClass) == 0)
+		windowClass.hIcon = (HICON)LoadImageW(_instance, MAKEINTRESOURCEW(666), IMAGE_ICON,
+			GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR);
+		windowClass.hIconSm = (HICON)LoadImageW(
+			_instance, MAKEINTRESOURCEW(666), IMAGE_ICON,
+			GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR);
+		if(RegisterClassExW(&windowClass) == 0)
 		{
 			return false;
 		}
@@ -204,20 +210,6 @@ struct Platform
 		}
 		_window = window;
 		SetWindowLongPtrW(window, GWLP_USERDATA, (LONG_PTR)this);
-
-		// Title bar, task bar, ...
-		const HANDLE iconSmall = LoadImageW(GetModuleHandleW(nullptr), L"MAINICON", IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
-		if(iconSmall)
-		{
-			SendMessage(_window, WM_SETICON, ICON_SMALL, (LPARAM)iconSmall);
-		}
-
-		// Alt-tab screen, ...
-		const HANDLE iconBig = LoadImageW(GetModuleHandleW(nullptr), L"MAINICON", IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
-		if(iconBig)
-		{
-			SendMessage(_window, WM_SETICON, ICON_BIG, (LPARAM)iconBig);
-		}
 
 		UINT flags = D3D11_CREATE_DEVICE_SINGLETHREADED;
 #if defined(DEBUG) || defined(_DEBUG)  

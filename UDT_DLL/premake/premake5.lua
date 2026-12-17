@@ -439,6 +439,8 @@ workspace "UDT"
 			symbols "On"
 		filter "toolset:msc"
 			files { path_src_core.."/viewer/icon/UDT.rc" }
+		filter { "system:windows", "toolset:clang" } -- Zig-specific
+			linkoptions { "../../src/viewer/icon/UDT.rc" }
 
 	if os.target() == "windows" then
 
