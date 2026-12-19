@@ -1428,7 +1428,7 @@ extern "C"
 	UDT_ENFORCE_API_STRUCT_SIZE(udtChatPatternRule)
 
 	/* Used as udtPatternInfo::TypeSpecificInfo */
-	/* when udtPatternInfo::Type is udtPatternType::GlobalChat. */
+	/* when udtPatternInfo::Type is udtPatternType::Chat. */
 	typedef struct udtChatPatternArg_s
 	{
 		/* Pointer to an array of chat cutting rules. */
@@ -1498,7 +1498,7 @@ extern "C"
 	typedef struct udtMidAirPatternArg_s
 	{
 		/* All the allowed weapons. */
-		/* See udtWeaponBits::Id. */
+		/* See udtWeapon::Id. */
 		u32 AllowedWeapons;
 
 		/* The minimum distance between the projectile's  */
@@ -1846,19 +1846,19 @@ extern "C"
 
 	typedef struct udtParseDataObituary_s
 	{
-		/* String offset. The name of the attacker or another string. */
+		/* String offset. The name of the attacker. */
 		u32 AttackerName;
 
 		/* String length. */
 		u32 AttackerNameLength;
 
-		/* String offset. The name of the attacker or another string. */
+		/* String offset. The name of the victim. */
 		u32 TargetName;
 
 		/* String length. */
 		u32 TargetNameLength;
 
-		/* String offset. The name of the attacker or another string. */
+		/* String offset. The name of the way the player died. */
 		u32 MeanOfDeathName;
 
 		/* String length. */
@@ -2191,7 +2191,7 @@ extern "C"
 		const udtParseDataRawCommand* Commands;
 
 		/* Array length: the context' demo count. */
-		/* For a demo index, tells you which indices of CommandRanges to use. */
+		/* For a demo index, tells you which indices of Commands to use. */
 		const udtParseDataBufferRange* CommandRanges;
 
 		/* Pointer to a buffer containing all UTF-8 strings. */
@@ -2234,7 +2234,7 @@ extern "C"
 		const udtParseDataRawConfigString* ConfigStrings;
 
 		/* Array length: the context' demo count. */
-		/* For a demo index, tells you which indices of ConfigStringRanges to use. */
+		/* For a demo index, tells you which indices of ConfigStrings to use. */
 		const udtParseDataBufferRange* ConfigStringRanges;
 
 		/* Pointer to a buffer containing all UTF-8 strings. */
@@ -2299,7 +2299,7 @@ extern "C"
 		/* Not always available: check for the DistanceValid bit of Flags. */
 		f32 Distance;
 
-		/* See udtParseDataCaptureFlags::Id. */
+		/* See udtParseDataCaptureMask::Id. */
 		u32 Flags;
 
 		/* Index of the player who capped (the "client number"). */
@@ -2316,7 +2316,7 @@ extern "C"
 		const udtParseDataCapture* Captures;
 
 		/* Array length: the context' demo count. */
-		/* For a demo index, tells you which indices of CaptureRanges to use. */
+		/* For a demo index, tells you which indices of Captures to use. */
 		const udtParseDataBufferRange* CaptureRanges;
 
 		/* Pointer to a buffer containing all UTF-8 strings. */
