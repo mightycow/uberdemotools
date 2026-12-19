@@ -86,7 +86,7 @@ void ThrowException(const char* fmt, ...)
 }
 
 #if defined(UDT_WINDOWS)
-#if defined(UDT_MINGWIN)
+#if defined(UDT_MINGW)
 extern "C"
 #endif
 int wmain(int argc, wchar_t** argvWide)

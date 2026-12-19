@@ -36,7 +36,7 @@
 #endif
 
 #if defined(__MINGW32__)
-#	define UDT_MINGWIN
+#	define UDT_MINGW
 #endif
 
 #if defined(__CYGWIN32__)
