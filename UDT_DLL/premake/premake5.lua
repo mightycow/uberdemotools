@@ -409,8 +409,8 @@ workspace "UDT"
 		filter "action:vs*"
 			defines { "_CRT_SECURE_NO_WARNINGS", "WIN32" }
 			--buildoptions { "/Za" } -- /Za: disable language extensions
-		filter "toolset:gcc"
-			buildoptions { "-std=c89 -pedantic" } -- -ansi is used to force ISO C90 mode in GCC
+		filter "toolset:gcc or clang"
+			buildoptions { "-std=c89 -pedantic-errors" } -- -ansi is used to force ISO C90 mode
 		filter "toolset:clang"
 			buildoptions { "-Wno-extern-c-compat" }
 

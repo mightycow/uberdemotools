@@ -116,6 +116,12 @@ typedef double f64;
 #	define UDT_API_DEF(ReturnType)     ReturnType UDT_EXPORT_DLL
 #endif
 
+#if defined(__cplusplus)
+#	define UDT_VOID_ARG
+#else
+#	define UDT_VOID_ARG void
+#endif
+
 #define UDT_API    UDT_API_DECL
 #define UDT_BIT(x) (1 << (x))
 
@@ -2474,17 +2480,12 @@ extern "C"
 
 	/* Returns a null-terminated string describing the library's version. */
 	/* Never returns NULL. */
-	UDT_API(const char*) udtGetVersionString();
+	UDT_API(const char*) udtGetVersionString(UDT_VOID_ARG);
 
 	/* Checks if this header file is compatible with the library you're linking against. */
 	/* Returns zero if not exactly the same version. */
-#if defined(__cplusplus)
-	inline s32 udtSameVersion()
-	{
-		u32 maj, min, rev; udtGetVersionNumbers(&maj, &min, &rev);
-		return (maj == UDT_VERSION_MAJOR && min == UDT_VERSION_MINOR && rev == UDT_VERSION_REVISION) ? (s32)1 : (s32)0;
-	}
-#endif
+	UDT_API(s32) udtSameVersionAs(u32 major, u32 minor, u32 revision);
+	#define udtSameVersion() udtSameVersionAs(UDT_VERSION_MAJOR, UDT_VERSION_MINOR, UDT_VERSION_REVISION)
 
 	/* Returns a null-terminated string describing the error. */
 	/* Never returns NULL. */
@@ -2549,10 +2550,10 @@ extern "C"
 	*/
 
 	/* Should be called and waited for before calling any other function except for udtSetCrashHandler. */
-	UDT_API(s32) udtInitLibrary();
+	UDT_API(s32) udtInitLibrary(UDT_VOID_ARG);
 
 	/* Should only be called after every call to other functions has terminated. */
-	UDT_API(s32) udtShutDownLibrary();
+	UDT_API(s32) udtShutDownLibrary(UDT_VOID_ARG);
 
 	/*
 	The configurable API for fine-grained task selection.
@@ -2564,7 +2565,7 @@ extern "C"
 	UDT_API(s32) udtSetCrashHandler(udtCrashCallback crashHandler);
 
 	/* Creates a context that can be used by multiple parsers. */
-	UDT_API(udtParserContext*) udtCreateContext();
+	UDT_API(udtParserContext*) udtCreateContext(UDT_VOID_ARG);
 
 	/* Releases all the resources associated to the context. */
 	UDT_API(s32) udtDestroyContext(udtParserContext* context);
@@ -3472,7 +3473,7 @@ extern "C"
 
 	/* Creates a custom parsing context. */
 	/* The same context can be used to parse multiple demos. */
-	UDT_API(udtCuContext*) udtCuCreateContext();
+	UDT_API(udtCuContext*) udtCuCreateContext(UDT_VOID_ARG);
 
 	/* Sets the message printing callback. */
 	/* The callback argument can be NULL. */

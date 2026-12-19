@@ -314,6 +314,16 @@ UDT_API(const char*) udtGetVersionString()
 	return UDT_VERSION_STRING;
 }
 
+UDT_API(s32) udtSameVersionAs(u32 major, u32 minor, u32 revision)
+{
+	const bool same =
+		major    == UDT_VERSION_MAJOR &&
+		minor    == UDT_VERSION_MINOR &&
+		revision == UDT_VERSION_REVISION;
+
+	return (s32)same;
+}
+
 UDT_API(const char*) udtGetErrorCodeString(s32 errorCode)
 {
 	if(errorCode < 0 || errorCode > (s32)udtErrorCode::AfterLastError)
