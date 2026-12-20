@@ -29,6 +29,7 @@ public:
 	
 	static void GetThreadStats(Stats& stats);
 	static void GetThreadAllocators(u32& allocatorCount, udtVMLinearAllocator** allocators);
+	static void FreeTrackerMemory();
 
 public:
 	udtVMLinearAllocator(const char* name = nullptr);

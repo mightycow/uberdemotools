@@ -64,6 +64,11 @@ void udtVMLinearAllocator::GetThreadAllocators(u32& allocatorCount, udtVMLinearA
 	allocatorCount = realAllocatorCount;
 }
 
+void udtVMLinearAllocator::FreeTrackerMemory()
+{
+	AllocatorTracker.FreeMemory();
+}
+
 
 udtVMLinearAllocator::udtVMLinearAllocator(const char* name)
 {

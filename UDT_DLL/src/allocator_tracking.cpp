@@ -12,7 +12,7 @@ udtAllocatorTracker::udtAllocatorTracker()
 
 udtAllocatorTracker::~udtAllocatorTracker()
 {
-	free(_allocatorList.GetData());
+	FreeMemory();
 }
 
 void udtAllocatorTracker::RegisterAllocator(udtIntrusiveListNode& node)
@@ -28,7 +28,7 @@ void udtAllocatorTracker::RegisterAllocator(udtIntrusiveListNode& node)
 		}
 		else
 		{
-			new (allocators)udtIntrusiveList;
+			new (allocators) udtIntrusiveList;
 		}
 	}
 
@@ -49,4 +49,14 @@ void udtAllocatorTracker::UnregisterAllocator(udtIntrusiveListNode& node)
 void udtAllocatorTracker::GetAllocatorList(udtIntrusiveList*& list)
 {
 	list = (udtIntrusiveList*)_allocatorList.GetData();
+}
+
+void udtAllocatorTracker::FreeMemory()
+{
+	void* const allocators = _allocatorList.GetData();
+	if(allocators != NULL)
+	{
+		free(allocators);
+		_allocatorList.SetData(NULL);
+	}
 }

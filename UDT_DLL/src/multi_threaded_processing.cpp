@@ -264,6 +264,8 @@ static void ThreadFunction(void* userData)
 	LogLinearAllocatorDebugStats(data->Context->Context, data->Context->Parser._tempAllocator);
 #endif
 
+	udtVMLinearAllocator::FreeTrackerMemory();
+
 	data->Result = true;
 	data->Finished = true;
 }

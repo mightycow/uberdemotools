@@ -722,6 +722,7 @@ UDT_API(s32) udtInitLibrary()
 
 UDT_API(s32) udtShutDownLibrary()
 {
+	udtVMLinearAllocator::FreeTrackerMemory();
 	udtThreadLocalAllocators::Destroy();
 
 	return (s32)udtErrorCode::None;
