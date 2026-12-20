@@ -662,7 +662,7 @@ static bool CreateConfig(const char* filePath)
 	return file.Write(exampleConfig, (u32)strlen(exampleConfig), 1) == 1;
 }
 
-static bool ReadConfig(CutByChatConfig& config, udtContext& context, udtVMLinearAllocator& fileAllocator, const char* filePath)
+static bool ReadConfig(CutByChatConfig& config, idTokenizer& tokenizer, udtVMLinearAllocator& fileAllocator, const char* filePath)
 {
 	bool definingRule = false;
 	udtChatPatternRule rule;
@@ -688,7 +688,6 @@ static bool ReadConfig(CutByChatConfig& config, udtContext& context, udtVMLinear
 		return false;
 	}
 
-	idTokenizer& tokenizer = context.Tokenizer;
 	for(u32 i = 0, count = lines.GetSize(); i < count; ++i)
 	{
 		const udtString line = lines[i];
@@ -766,15 +765,17 @@ static bool ReadConfig(CutByChatConfig& config, udtContext& context, udtVMLinear
 
 static bool LoadConfig(CutByChatConfig& config, const char* configPath)
 {
-	udtParserContext* const context = udtCreateContext();
-	if(context == NULL)
+	idTokenizer* const tokenizer = (idTokenizer*)malloc(sizeof(idTokenizer));
+	if(tokenizer == NULL)
 	{
-		fprintf(stderr, "udtCreateContext failed.\n");
+		fprintf(stderr, "malloc(sizeof(idTokenizer)) failed.\n");
 		return false;
 	}
 
 	udtVMLinearAllocator fileAllocator("LoadConfig::File");
-	if(!ReadConfig(config, context->Context, fileAllocator, configPath))
+	const bool readResult = ReadConfig(config, *tokenizer, fileAllocator, configPath);
+	free(tokenizer);
+	if(!readResult)
 	{
 		fprintf(stderr, "Could not load the specified config file.\n");
 		return false;
