@@ -537,6 +537,19 @@ UDT_TEST("captures/ctf_with_overtime.dm_91")
 	TestDemoTakerCaptures("dm_91/ctf_with_overtime.dm_91", captures, (u32)UDT_COUNT_OF(captures));
 }
 
+UDT_TEST("timeshifter/1v1_cpm24_myT_vs_kwong_shaftlift_up_to_ya_health.dm_68")
+{
+	const char* const inDemo = "dm_68_cpma/1v1_cpm24_myT_vs_kwong_shaftlift_up_to_ya_health.dm_68";
+	const char* const refDemo = "dm_68_cpma/1v1_cpm24_myT_vs_kwong_shaftlift_up_to_ya_health_timeshifted_2.dm_68";
+	Run("UDT_timeshifter", "-s=2 \"-o=%s\" \"%s/%s\"", ctx.OutTempDir.Path, ctx.DemoDir, inDemo);
+	ctx.OutTempDir.ListFiles();
+	const udtVMArray<udtFileInfo>& newFiles = ctx.OutTempDir.GetNewFiles();
+	UDT_ENSURE(newFiles.GetSize() == 1);
+	UDT_ENSURE(newFiles[0].Path.GetPtr() != NULL);
+	UDT_ENSURE(newFiles[0].Name.GetPtr() != NULL);
+	UDT_ENSURE(AreFilesEqual(newFiles[0].Path.GetPtrSafe(""), fmt("%s/%s", ctx.DemoDir, refDemo)));
+}
+
 UDT_TEST("json/captures/ctf.dm_90")
 {
 #define TS(M, S) (matchStart + ServerTimeSec(M, S) * 1000) / 1000
@@ -610,8 +623,6 @@ UDT_TEST("json/captures/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68")
 
 	TestCaptures("demo_pack_1/CTFS-myT-q3wcp16-2014_11_25-22_38_29.dm_68", captures, (u32)UDT_COUNT_OF(captures));
 }
-
-
 
 UDT_TEST("json/matches/CPMA/myT(POV)-vs-Sylver-akumacpm1a-2014_11_20-00_47_43.dm_68")
 {
