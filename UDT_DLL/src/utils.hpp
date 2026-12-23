@@ -9,6 +9,11 @@
 #include "look_up_tables.hpp"
 
 
+// When enabled, the application will break on the first Message::WriteBits call
+// that writes a bit to the specified byte offset in the output demo file.
+#define UDT_ENABLE_WRITE_BREAKPOINT    0   // <-- Set to 1 to enable the breakpoint.
+#define UDT_WRITE_BREAKPOINT_OFFSET    666 // <-- Set your file byte offset here.
+
 // On Windows, MAX_PATH is 260.
 #define UDT_MAX_PATH_LENGTH    320
 
@@ -104,6 +109,8 @@ extern bool        AreAllProtocolFlagsSet(udtProtocol::Id protocol, udtProtocolF
 extern bool        AreAnyProtocolFlagsSet(udtProtocol::Id protocol, udtProtocolFlags::Mask flags);
 extern bool        AreAllProtocolFlagsSet(udtProtocol::Id protocol, udtProtocolFlagsEx::Mask flags);
 extern bool        AreAnyProtocolFlagsSet(udtProtocol::Id protocol, udtProtocolFlagsEx::Mask flags);
+extern void        SetMessageDataWriteBreakpoint(udtMessage& message, const udtStream* stream, size_t maxMsgBytes);
+extern void        SetMessageHeaderWriteBreakpoint(const udtStream* stream);
 
 // Gets the integer value of a config string variable.
 // The variable name matching is case sensitive.

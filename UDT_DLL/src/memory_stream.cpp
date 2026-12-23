@@ -56,12 +56,12 @@ s32 udtReadOnlyMemoryStream::Seek(s32 offset, udtSeekOrigin::Id origin)
 	}
 }
 
-s32 udtReadOnlyMemoryStream::Offset()
+s32 udtReadOnlyMemoryStream::Offset() const
 {
 	return (s32)_readIndex;
 }
 
-u64 udtReadOnlyMemoryStream::Length()
+u64 udtReadOnlyMemoryStream::Length() const
 {
 	return (u64)_byteCount;
 }
@@ -148,12 +148,12 @@ s32 udtVMMemoryStream::Seek(s32 offset, udtSeekOrigin::Id origin)
 	}
 }
 
-s32 udtVMMemoryStream::Offset()
+s32 udtVMMemoryStream::Offset() const
 {
 	return (s32)_offset;
 }
 
-u64 udtVMMemoryStream::Length()
+u64 udtVMMemoryStream::Length() const
 {
 	return (u64)_buffer.GetSize();
 }

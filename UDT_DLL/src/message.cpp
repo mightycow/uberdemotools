@@ -1326,6 +1326,12 @@ void udtMessage::RealWriteBits(s32 value, s32 signedBits)
 		return;
 	}
 
+#if UDT_ENABLE_WRITE_BREAKPOINT
+	// Keep the value for debugger inspection.
+	const s32 prevBit = Buffer.bit;
+	UDT_UNUSED(prevBit);
+#endif
+
 	if(Buffer.oob) 
 	{
 		if(bits == 8)
@@ -1380,6 +1386,24 @@ void udtMessage::RealWriteBits(s32 value, s32 signedBits)
 
 		Buffer.cursize = (Buffer.bit >> 3) + 1;
 	}
+
+#if UDT_ENABLE_WRITE_BREAKPOINT
+	//
+	// This breakpoint can actually hit before the specified byte gets actually written.
+	// This happens when the last bit being written was the last of its byte,
+	// leaving the last byte unwritten because of this line above:
+	//     Buffer.cursize = (Buffer.bit >> 3) + 1;
+	// When a message's last write hits this scenario, you can get single-byte mismatches
+	// due to uninitialized memory.
+	//
+	if((u32)Buffer.cursize >= _breakpointByteOffset)
+	{
+		const s32 currBit = Buffer.bit;
+		UDT_UNUSED(currBit);
+		UDT_DEBUG_BREAK();
+		_breakpointByteOffset = UDT_U32_MAX;
+	}
+#endif
 }
 
 s32 udtMessage::RealReadBits(s32 signedBits)

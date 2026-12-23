@@ -201,6 +201,11 @@ bool udtReadOnlySequentialFileStream::Open(const char* filePath, u32 offset)
 	return true;
 }
 
+bool udtReadOnlySequentialFileStream::IsOpen() const
+{
+	return _data->_file != INVALID_HANDLE_VALUE;
+}
+
 void udtReadOnlySequentialFileStream::RequestBlock(u32 blockIndex)
 {
 	const u32 blockSize = _data->_blockSize;
@@ -303,12 +308,12 @@ s32	udtReadOnlySequentialFileStream::Seek(s32 /*offset*/, udtSeekOrigin::Id /*or
 	return 0;
 }
 
-s32 udtReadOnlySequentialFileStream::Offset()
+s32 udtReadOnlySequentialFileStream::Offset() const
 {
 	return (s32)_data->_fileOffset;
 }
 
-u64 udtReadOnlySequentialFileStream::Length()
+u64 udtReadOnlySequentialFileStream::Length() const
 {
 	return (u64)_data->_fileByteCount;
 }

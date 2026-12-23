@@ -36,6 +36,7 @@ public:
 	void  GoToNextByte();
 	bool  ValidState() const { return Buffer.valid; }
 	void  SetFileName(const udtString& fileName) { _fileName = fileName; }
+	void  SetWriteBreakpointAtByteOffset(u32 byteOffet) { _breakpointByteOffset = byteOffet; }
 
 	void  WriteBits(s32 value, s32 bits) { return (this->*_writeBits)(value, bits); }
 	void  WriteByte(s32 c) { WriteBits(c, 8); }
@@ -129,6 +130,7 @@ private:
 	size_t               _protocolSizeOfEntityState;
 	size_t               _protocolSizeOfPlayerState;
 	udtString            _fileName;
+	u32                  _breakpointByteOffset;
 	ReadBitsFunc         _readBits;
 	ReadBitFunc          _readBit;
 	ReadFloatFunc        _readFloat;

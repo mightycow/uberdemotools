@@ -147,6 +147,7 @@ bool udtBaseParser::ParseNextMessage(const udtMessage& inMsg, s32 inServerMessag
 
 bool udtBaseParser::ParseServerMessage()
 {
+	SetMessageDataWriteBreakpoint(_outMsg, &_outFile, sizeof(_outMsgData));
 	_outMsg.Init(_outMsgData, sizeof(_outMsgData));
 
 	_outMsg.SetHuffman(!AreAllProtocolFlagsSet(_outProtocol, udtProtocolFlagsEx::NoHuffman));
@@ -371,6 +372,7 @@ void udtBaseParser::WriteFirstMessage()
 	WriteGameState();
 	const s32 length = _outMsg.Buffer.cursize;
 	udtStream& stream = _outFile;
+	SetMessageHeaderWriteBreakpoint(&stream);
 	stream.Write(&_inServerMessageSequence, 4, 1);
 	stream.Write(&length, 4, 1);
 	stream.Write(_outMsg.Buffer.data, length, 1);
@@ -380,6 +382,7 @@ void udtBaseParser::WriteNextMessage()
 {
 	const s32 length = _outMsg.Buffer.cursize;
 	udtStream& stream = _outFile;
+	SetMessageHeaderWriteBreakpoint(&stream);
 	stream.Write(&_inServerMessageSequence, 4, 1);
 	stream.Write(&length, 4, 1);
 	stream.Write(_outMsg.Buffer.data, length, 1);
@@ -904,6 +907,7 @@ bool udtBaseParser::ParseSnapshot()
 
 void udtBaseParser::WriteGameState()
 {
+	SetMessageDataWriteBreakpoint(_outMsg, &_outFile, sizeof(_outMsgData));
 	_outMsg.Init(_outMsgData, sizeof(_outMsgData));
 	_outMsg.Bitstream();
 

@@ -173,6 +173,7 @@ bool udtdConverter::ProcessGameState()
 	_input->Read(&checksumFeed, 4, 1);
 	_outCommandSequence = commandSequence;
 
+	SetMessageDataWriteBreakpoint(_outMsg, _output, sizeof(_outMsgData));
 	_outMsg.Init(_outMsgData, sizeof(_outMsgData));
 	_outMsg.Bitstream();
 	_outMsg.WriteLong(sequenceAcknowledge);
@@ -246,6 +247,7 @@ void udtdConverter::ProcessCommand()
 	_inStringData[stringLength] = '\0';
 
 	s32 sequenceAcknowledge = 0;
+	SetMessageDataWriteBreakpoint(_outMsg, _output, sizeof(_outMsgData));
 	_outMsg.Init(_outMsgData, sizeof(_outMsgData));
 	_outMsg.Bitstream();
 	_outMsg.WriteLong(sequenceAcknowledge);
@@ -331,6 +333,7 @@ void udtdConverter::WriteSnapshot(const SnapshotInfo& info)
 
 	const s32 sequenceAcknowledge = 0;
 	const s32 deltaNum = _firstSnapshot ? 0 : 1;
+	SetMessageDataWriteBreakpoint(_outMsg, _output, sizeof(_outMsgData));
 	_outMsg.Init(_outMsgData, sizeof(_outMsgData));
 	_outMsg.Bitstream();
 	_outMsg.WriteLong(sequenceAcknowledge);
@@ -411,6 +414,7 @@ void udtdConverter::WriteOutputMessageToFile(bool increaseMessageSequence)
 		++_outMessageSequence;
 	}
 
+	SetMessageHeaderWriteBreakpoint(_output);
 	const s32 messageLength = _outMsg.Buffer.cursize;
 	_output->Write(&_outMessageSequence, 4, 1);
 	_output->Write(&messageLength, 4, 1);

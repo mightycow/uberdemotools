@@ -799,3 +799,60 @@ bool AreAnyProtocolFlagsSet(udtProtocol::Id protocol, udtProtocolFlagsEx::Mask f
 
 	return (ProtocolFlagsEx[protocol] & (u32)flags) != 0;
 }
+
+#if UDT_ENABLE_WRITE_BREAKPOINT
+
+void SetMessageDataWriteBreakpoint(udtMessage& message, const udtStream* stream, size_t maxMsgBytes)
+{
+	if(stream != NULL && stream->IsOpen())
+	{
+		// The new message won't be written at the current file location.
+		// A message header needs to be written first.
+		const u32 breakOffset = UDT_WRITE_BREAKPOINT_OFFSET;
+		const u32 msgHeaderSize = 8; // message sequence + length
+		const u32 fileOffset = (u32)stream->Offset() + msgHeaderSize;
+		const u32 maxMsgDataSize = (u32)maxMsgBytes;
+		if(breakOffset >= fileOffset &&
+		   breakOffset <  fileOffset + maxMsgDataSize)
+		{
+			message.SetWriteBreakpointAtByteOffset(breakOffset - fileOffset);
+		}
+		else
+		{
+			message.SetWriteBreakpointAtByteOffset(UDT_U32_MAX);
+		}
+	}
+}
+
+void SetMessageHeaderWriteBreakpoint(const udtStream* stream)
+{
+	if(stream != NULL && stream->IsOpen())
+	{
+		const u32 breakOffset = UDT_WRITE_BREAKPOINT_OFFSET;
+		const u32 fileOffset = (u32)stream->Offset();
+		if(breakOffset >= fileOffset &&
+		   breakOffset <  fileOffset + 4)
+		{
+			// The byte you specified is part part of the message sequence.
+			UDT_DEBUG_BREAK();
+		}
+		else if(breakOffset >= fileOffset + 4 &&
+		        breakOffset <  fileOffset + 8)
+		{
+			// The byte you specified is part of the message length.
+			UDT_DEBUG_BREAK();
+		}
+	}
+}
+
+#else
+
+void SetMessageDataWriteBreakpoint(udtMessage&, const udtStream*, size_t)
+{
+}
+
+void SetMessageHeaderWriteBreakpoint(const udtStream*)
+{
+}
+
+#endif

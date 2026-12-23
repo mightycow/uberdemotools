@@ -120,12 +120,12 @@ s32	udtFileStream::Seek(s32 offset, udtSeekOrigin::Id origin)
 	return (s32)fseek(_file, offset, origin);
 }
 
-s32 udtFileStream::Offset()
+s32 udtFileStream::Offset() const
 {
 	return (s32)ftell(_file);
 }
 
-u64 udtFileStream::Length()
+u64 udtFileStream::Length() const
 {
 	const long offset = ftell(_file);
 	fseek(_file, 0, SEEK_END);
