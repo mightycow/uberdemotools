@@ -2,6 +2,7 @@
 #include "shared.hpp"
 #include "stack_trace.hpp"
 #include "utils.hpp"
+#include "file_system.hpp"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,13 +13,14 @@ void PrintHelp()
 	printf("Applies a sort of anti-lag to make the first-person view of demos look\n");
 	printf("more like what the player saw when he was playing (especially for CPMA LG).\n");
 	printf("\n");
-	printf("UDT_timeshifter [-q] [-s=snapshots] filepath\n");
+	printf("UDT_timeshifter [-q] [-s=snapshots] [-o=dirpath] filepath\n");
 	printf("\n");
 	printf("-q    quiet mode: no logging to stdout  (default: off)\n");
 	printf("-s=N  set the snapshot count to N       (default: 2, min: 1, max: 8)\n");
+	printf("-o=p  set the output folder path to p   (default: the input's folder)\n");
 }
 
-static bool TimeShiftDemos(s32 snapshotCount, const char* filePath)
+static bool TimeShiftDemos(s32 snapshotCount, const char* filePath, const char* outputPath)
 {
 	s32 outputErrorCode = 0;
 	s32 cancel = 0;
@@ -28,6 +30,7 @@ static bool TimeShiftDemos(s32 snapshotCount, const char* filePath)
 	info.CancelOperation = &cancel;
 	info.MessageCb = &CallbackConsoleMessage;
 	info.ProgressCb = &CallbackConsoleProgress;
+	info.OutputFolderPath = outputPath;
 
 	udtMultiParseArg extraInfo;
 	memset(&extraInfo, 0, sizeof(extraInfo));
@@ -58,6 +61,7 @@ int udt_main(int argc, char** argv)
 	}
 
 	const char* const inputPath = argv[argc - 1];
+	const char* outputPath = NULL;
 	s32 snapshotCount = 2;
 	for(int i = 1; i < argc - 1; ++i)
 	{
@@ -71,9 +75,21 @@ int udt_main(int argc, char** argv)
 		{
 			snapshotCount = (u32)localSnapshotCount;
 		}
+		else if(udtString::StartsWith(arg, "-o=") &&
+		        arg.GetLength() >= 4 &&
+		        IsValidDirectory(argv[i] + 3))
+		{
+			outputPath = argv[i] + 3;
+		}
 	}
 
-	if(!TimeShiftDemos(snapshotCount, inputPath))
+	if(!IsValidFile(inputPath))
+	{
+		fprintf(stderr, "The last argument must be a valid demo file path.");
+		return 1;
+	}
+
+	if(!TimeShiftDemos(snapshotCount, inputPath, outputPath))
 	{
 		return 1;
 	}
