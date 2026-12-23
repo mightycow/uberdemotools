@@ -1484,7 +1484,7 @@ s32 udtMessage::RealReadBits(s32 signedBits)
 		Buffer.readcount = (bitIndex >> 3) + 1;
 	}
 
-	// If signed, we need to replicate the bit sign.
+	// If signed, we need to replicate the sign bit.
 	if(signedValue)
 	{
 		const s32 bitCount = 32 - bits;
@@ -1703,7 +1703,7 @@ bool udtMessage::RealWriteDeltaPlayer(const idPlayerStateBase* from, idPlayerSta
 		toF = (s32 *)((u8 *)to + field->offset);
 		if(*fromF != *toF) 
 		{
-			lc = i+1;
+			lc = i + 1;
 		}
 	}
 
@@ -2270,9 +2270,6 @@ identical, under the assumption that the in-order delta code will catch it.
 */
 bool udtMessage::RealWriteDeltaEntity(const idEntityStateBase* from, const idEntityStateBase* to, bool force)
 {
-	s32			i, lc;
-	s32			*fromF, *toF;
-
 	idLargestEntityState dummy;
 	if(from == NULL)
 	{
@@ -2319,16 +2316,17 @@ bool udtMessage::RealWriteDeltaEntity(const idEntityStateBase* from, const idEnt
 		return false;
 	}
 
-	lc = 0;
+	s32 i;
+	s32 lc = 0;
 	const idNetField* field;
 	// build the change vector as bytes so it is endian independent
 	for(i = 0, field = _entityStateFields ; i < _entityStateFieldCount ; i++, field++) 
 	{
-		fromF = (s32 *)((u8 *)from + field->offset);
-		toF = (s32 *)((u8 *)to + field->offset);
-		if(*fromF != *toF) 
+		const s32 fromF = uread_s32((u8 *)from + field->offset);
+		const s32 toF = uread_s32((u8 *)to + field->offset);
+		if(fromF != toF) 
 		{
-			lc = i+1;
+			lc = i + 1;
 		}
 	}
 
@@ -2354,24 +2352,24 @@ bool udtMessage::RealWriteDeltaEntity(const idEntityStateBase* from, const idEnt
 
 	for(i = 0, field = _entityStateFields ; i < lc ; i++, field++) 
 	{
-		fromF = (s32 *)((u8 *)from + field->offset);
-		toF = (s32 *)((u8 *)to + field->offset);
+		const s32 fromF = uread_s32((u8 *)from + field->offset);
+		const s32 toF = uread_s32((u8 *)to + field->offset);
 
-		if(*fromF == *toF) 
+		if(fromF == toF) 
 		{
 			WriteBits(0, 1);
 			continue;
 		}
 
 		WriteBits(1, 1);
-		if(*toF == 0)
+		if(toF == 0)
 		{
 			WriteBits(0, 1);
 			continue;
 		}
 
 		WriteBits(1, 1);
-		WriteField(*toF, field->bits);
+		WriteField(toF, field->bits);
 	}
 
 	return ValidState();
