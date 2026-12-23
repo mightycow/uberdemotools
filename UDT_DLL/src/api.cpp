@@ -1093,7 +1093,7 @@ UDT_API(s32) udtMergeDemoFiles(const udtParseArg* info, const char** filePaths, 
 UDT_API(udtParserContext*) udtCreateContext()
 {
 	// @NOTE: We don't use the standard operator new approach to avoid C++ exceptions.
-	udtParserContext* const context = (udtParserContext*)malloc(sizeof(udtParserContext));
+	udtParserContext* const context = (udtParserContext*)calloc(1, sizeof(udtParserContext));
 	if(context == NULL)
 	{
 		return NULL;
@@ -1147,7 +1147,7 @@ static bool CreateContextGroup(udtParserContextGroup** contextGroupPtr, u32 cont
 	}
 
 	const size_t byteCount = sizeof(udtParserContextGroup) + contextCount * sizeof(udtParserContext);
-	udtParserContextGroup* const contextGroup = (udtParserContextGroup*)malloc(byteCount);
+	udtParserContextGroup* const contextGroup = (udtParserContextGroup*)calloc(1, byteCount);
 	if(contextGroup == NULL)
 	{
 		return false;
@@ -1422,7 +1422,7 @@ UDT_API(s32) udtGetDemoInputIndex(udtParserContext* context, u32 demoIdx, u32* d
 UDT_API(udtCuContext*) udtCuCreateContext()
 {
 	// @NOTE: We don't use the standard operator new approach to avoid C++ exceptions.
-	udtCuContext* const context = (udtCuContext*)malloc(sizeof(udtCuContext));
+	udtCuContext* const context = (udtCuContext*)calloc(1, sizeof(udtCuContext));
 	if(context == NULL)
 	{
 		return NULL;
